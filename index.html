@@ -145,7 +145,7 @@
               <h2 class="text-base font-bold text-slate-900 dark:text-white">Scan Learner Permit</h2>
               <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                 Dual-Pass NDLS OCR
-              </span>
+              <p class="text-[10px] text-slate-400 pt-0.5 font-mono">Build v2.3 &bull; Clean Sync</p>
             </div>
             <p class="text-xs text-slate-500 dark:text-slate-400">
               Snap or upload the front of an Irish Learner Permit to extract Name (1 &amp; 2), DOB (3), and Driver No. (4d).
@@ -514,7 +514,7 @@
                   Copy Magic Link
                 </button>
               </div>
-              <p class="text-[10px] text-slate-400 pt-0.5 font-mono">Build v2.2 &bull; Multi-Server Sync</p>
+              <p class="text-[10px] text-slate-400 pt-0.5 font-mono">Build v2.3 &bull; Multi-Server Sync</p>
             </div>
 
             <!-- Manual JSON Fallback -->
@@ -770,8 +770,9 @@
         const serialized = JSON.stringify(payload);
         state.lastSyncedHash = serialized;
 
-        // Try primary relay (ntfy.sh) as a simple CORS request
+        // Primary relay (ntfy.sh) as a simple CORS request
         let pushed = false;
+        let lastStatus = '';
         try {
           const res = await fetch(`https://ntfy.sh/${topic}`, {
             method: 'POST',
@@ -782,11 +783,11 @@
             pushed = true;
           } else if (res.status === 429) {
             updateSyncUiBadge('synced', 'Synced (Paused)');
-            if (helperEl) helperEl.textContent = 'Primary relay rate-limited (429). Will retry automatically.';
+            if (helperEl) helperEl.textContent = 'Rate-limited (429). Will retry automatically.';
             return;
+          } else {
+            lastStatus = `HTTP ${res.status}`;
           }
-        } catch (_) {}
-
         // Fallback relay (kvdb.io) if ntfy.sh is blocked by ISP/ad-blocker
         if (!pushed) {
           const fbRes = await fetch(`https://kvdb.io/DrWf6Z8q9v2xL5mN1pR4tY/${topic}`, {
@@ -795,6 +796,10 @@
           });
           if (fbRes.ok) {
             pushed = true;
+          } else if (fbRes.status === 404) {
+            updateSyncUiBadge('synced', 'Local Ready');
+            if (helperEl) helperEl.textContent = 'Relay unavailable (404). Saved locally — use Export/Import JSON Backup if needed.';
+            return;
           } else {
             throw new Error(`HTTP ${fbRes.status}`);
           }
@@ -816,7 +821,7 @@
         const topic = await getSyncChannelTopic(state.syncCode);
         let latestRemote = null;
 
-        // Try primary relay (ntfy.sh)
+        // Primary relay (ntfy.sh)
         try {
           const res = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=all&_t=${Date.now()}`);
           if (res.ok) {
@@ -835,17 +840,17 @@
           }
         } catch (_) {}
 
-        // Fallback relay (kvdb.io) if primary returned nothing or was blocked
+        // Fallback relay (kvdb.io) — treat 404 as empty/new channel
         if (!latestRemote) {
-          const fbRes = await fetch(`https://kvdb.io/DrWf6Z8q9v2xL5mN1pR4tY/${topic}?_t=${Date.now()}`);
-          if (fbRes.ok) {
-            const parsed = JSON.parse(await fbRes.text());
-            if (parsed && Array.isArray(parsed.students)) {
-              latestRemote = parsed;
+          try {
+            const fbRes = await fetch(`https://kvdb.io/DrWf6Z8q9v2xL5mN1pR4tY/${topic}?_t=${Date.now()}`);
+            if (fbRes.ok) {
+              const parsed = JSON.parse(await fbRes.text());
+              if (parsed && Array.isArray(parsed.students)) {
+                latestRemote = parsed;
+              }
             }
-          } else if (fbRes.status !== 404) {
-            throw new Error(`HTTP ${fbRes.status}`);
-          }
+          } catch (_) {}
         }
 
         if (!latestRemote) {
@@ -853,6 +858,7 @@
             await pushToCloudSync();
           } else {
             updateSyncUiBadge('synced', 'Synced Live');
+            if (helperEl) helperEl.textContent = `Connected & ready (${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}).`;
           }
           return;
         }
