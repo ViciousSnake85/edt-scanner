@@ -1,0 +1,1958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>D&amp;S EDT Permit Scanner</title>
+  <!-- Mobile Web App / Home Screen Installation Meta -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="D&S EDT" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#c85a32" />
+  <link id="dynamicAppIcon" rel="apple-touch-icon" href="" />
+  <link id="dynamicManifest" rel="manifest" href="" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            rsa: {
+              orange: '#c85a32',
+              orangeHover: '#b04a25',
+              dark: '#1c1917',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tesseract.js v5 CDN for Client-Side OCR -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.7); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 selection:bg-orange-500 selection:text-white">
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <h3 id="confirmTitle" class="text-lg font-bold text-slate-900 dark:text-white mb-2">Confirm Action</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600 dark:text-slate-300 mb-6">Are you sure you want to proceed?</p>
+      <div class="flex justify-end gap-3">
+        <button id="confirmCancelBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+          Cancel
+        </button>
+        <button id="confirmProceedBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-rsa-orange hover:bg-rsa-orangeHover text-white shadow-sm transition">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rsa-orange text-white flex items-center justify-center font-bold text-xs shadow-sm shrink-0">
+          D&amp;S
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
+            D&amp;S Motoring School &bull; EDT Permit Scanner
+          </h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
+            100% Local &amp; Private &bull; NDLS Permit OCR &amp; RSA ADI Logbook Helper
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="syncStatusPill" type="button" title="Tap to sync now or configure sync" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="syncStatusText" class="hidden sm:inline">Tap to Link</span>
+        </button>
+        <span id="pendingHeaderBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-orange-100 text-orange-800 dark:bg-orange-950/70 dark:text-orange-300 border border-orange-200 dark:border-orange-800/60">
+          <span class="w-2 h-2 rounded-full bg-rsa-orange animate-pulse"></span>
+          <span id="pendingCountHeader">0</span> Pending
+        </span>
+        <button id="themeToggleBtn" type="button" aria-label="Toggle Dark Mode" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+          <svg id="sunIcon" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="moonIcon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-5xl mx-auto px-4 sm:px-6 flex gap-1 sm:gap-2 overflow-x-auto pb-0">
+      <button type="button" data-tab="scan" class="tab-btn active-tab flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-rsa-orange text-rsa-orange whitespace-nowrap transition">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span>1. Scan / Add Student</span>
+      </button>
+      <button type="button" data-tab="log" class="tab-btn flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-3 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white whitespace-nowrap transition">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+        </svg>
+        <span>2. Log EDT Lesson</span>
+      </button>
+      <button type="button" data-tab="export" class="tab-btn flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-3 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white whitespace-nowrap transition">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+        </svg>
+        <span>3. RSA Portal Auto-Fill</span>
+        <span id="pendingTabBadge" class="ml-1 px-2 py-0.5 text-[11px] rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold">0</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: SCAN / ADD STUDENT                                             -->
+    <!-- ===================================================================== -->
+    <section id="tab-scan" class="tab-panel space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left Column: Camera / Image OCR Scanner -->
+        <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">Scan Learner Permit</h2>
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                Dual-Pass NDLS OCR
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Snap or upload the front of an Irish Learner Permit to extract Name (1 &amp; 2), DOB (3), and Driver No. (4d).
+            </p>
+          </div>
+
+          <!-- Upload / Camera Dropzone -->
+          <label for="permitFileInput" class="group relative flex flex-col items-center justify-center w-full h-44 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-rsa-orange dark:hover:border-rsa-orange rounded-2xl cursor-pointer bg-slate-50/70 dark:bg-slate-950/60 hover:bg-orange-50/30 dark:hover:bg-orange-950/10 transition p-4 text-center">
+            <div class="w-11 h-11 rounded-full bg-orange-100 dark:bg-orange-950/80 text-rsa-orange flex items-center justify-center mb-2.5 group-hover:scale-105 transition">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </div>
+            <span class="text-sm font-semibold text-slate-800 dark:text-slate-200">Take Photo or Upload Permit</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400 mt-1">JPG, PNG, HEIC &bull; Runs locally on your device</span>
+            <input id="permitFileInput" type="file" accept="image/*" capture="environment" class="hidden" />
+          </label>
+
+          <!-- Image Preview & Orientation Controls -->
+          <div id="previewWrapper" class="hidden space-y-2.5">
+            <div class="flex items-center justify-between gap-2 bg-slate-100 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-xl">
+              <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Orientation: <span id="rotationAngleBadge" class="font-mono text-rsa-orange">0°</span></span>
+              <div class="flex items-center gap-1.5">
+                <button id="rotateLeftBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 hover:bg-slate-50 text-xs font-semibold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 transition">
+                  &#8634; Left
+                </button>
+                <button id="rotateRightBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 hover:bg-slate-50 text-xs font-semibold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 transition">
+                  &#8635; Right
+                </button>
+                <button id="rescanBtn" type="button" class="px-2.5 py-1 rounded-lg bg-rsa-orange hover:bg-rsa-orangeHover text-xs font-semibold text-white transition">
+                  Re-Scan
+                </button>
+              </div>
+            </div>
+            <div class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-950 flex items-center justify-center max-h-60">
+              <img id="permitPreviewImg" alt="Uploaded permit preview" class="max-h-60 w-auto object-contain" />
+            </div>
+          </div>
+
+          <!-- OCR Progress & Diagnostic Output -->
+          <div id="ocrProgressBox" class="hidden space-y-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3">
+            <div class="flex items-center justify-between text-xs font-medium">
+              <span id="ocrStatusLabel" class="text-slate-700 dark:text-slate-300">Scanning permit...</span>
+              <span id="ocrPercentLabel" class="font-mono text-rsa-orange font-semibold">0%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div id="ocrProgressBar" class="h-full bg-rsa-orange transition-all duration-150 rounded-full" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div id="ocrDiagnosticBox" class="hidden p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs space-y-1.5">
+            <p id="ocrDiagnosticSummary" class="font-semibold text-slate-700 dark:text-slate-200"></p>
+            <details class="text-[11px] text-slate-500 dark:text-slate-400">
+              <summary class="cursor-pointer font-medium hover:text-slate-700 dark:hover:text-slate-300">Show Raw OCR Text</summary>
+              <pre id="ocrRawOutput" class="mt-1.5 p-2 rounded-lg bg-slate-900 text-emerald-400 font-mono text-[10px] whitespace-pre-wrap max-h-32 overflow-y-auto"></pre>
+            </details>
+          </div>
+        </div>
+
+        <!-- Right Column: Student Profile Form -->
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+          <div class="flex items-start justify-between gap-2 mb-5">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Student Details &amp; Logbook</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Verify scanned permit details and enter the student's EDT Logbook Number once.
+              </p>
+            </div>
+            <button id="clearStudentFormBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition shrink-0">
+              Clear Form
+            </button>
+          </div>
+
+          <form id="studentForm" class="space-y-4">
+            <input type="hidden" id="editingStudentId" value="" />
+
+            <div>
+              <label for="studentNameInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Student Name <span class="font-normal text-slate-400">(Permit Fields 1 &amp; 2)</span>
+              </label>
+              <input id="studentNameInput" type="text" required placeholder="e.g. David Hutchinson"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rsa-orange" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="driverNumberInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Driver Number <span class="text-rsa-orange">*</span> <span class="font-normal text-slate-400">(9 digits, Field 4d)</span>
+                </label>
+                <input id="driverNumberInput" type="text" inputmode="numeric" maxlength="12" required placeholder="e.g. 292003115"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-rsa-orange" />
+              </div>
+
+              <div>
+                <label for="applicantDobInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Applicant DOB <span class="text-rsa-orange">*</span> <span class="font-normal text-slate-400">(dd/mm/yyyy, Field 3)</span>
+                </label>
+                <input id="applicantDobInput" type="text" inputmode="numeric" maxlength="10" required placeholder="dd/mm/yyyy"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-rsa-orange" />
+              </div>
+            </div>
+
+            <div>
+              <label for="logbookNumberInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                EDT Logbook Number <span class="text-rsa-orange">*</span> <span class="font-normal text-slate-400">(Printed on front cover of student's EDT booklet)</span>
+              </label>
+              <input id="logbookNumberInput" type="text" inputmode="numeric" required placeholder="e.g. 8472910"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-rsa-orange" />
+            </div>
+
+            <div class="pt-2 flex flex-wrap items-center justify-end gap-3">
+              <button id="saveStudentBtn" type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-rsa-orange hover:bg-rsa-orangeHover text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+                <span>Save Student to Roster</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Saved Students Roster -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">Saved Students (<span id="studentRosterCount">0</span>)</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Tap a student to log a lesson immediately or edit their details.</p>
+          </div>
+          <input id="studentSearchInput" type="search" placeholder="Search name or driver no..."
+            class="w-full sm:w-64 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-rsa-orange" />
+        </div>
+
+        <div id="studentRosterGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: LOG EDT LESSON (WITH BUILT-IN VISUAL CALENDAR)                 -->
+    <!-- ===================================================================== -->
+    <section id="tab-log" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Lesson Entry Form -->
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Log Completed EDT Lesson</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Select a student, choose the EDT Lesson (01–12), and tap the Completion Date on the calendar.
+            </p>
+          </div>
+
+          <form id="logLessonForm" class="space-y-4">
+            <div>
+              <label for="lessonStudentSelect" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Student <span class="text-rsa-orange">*</span>
+              </label>
+              <select id="lessonStudentSelect" required
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rsa-orange">
+                <option value="">-- Select a Saved Student --</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="lessonCodeSelect" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Lesson Code (EDT 01 – 12) <span class="text-rsa-orange">*</span>
+              </label>
+              <select id="lessonCodeSelect" required
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rsa-orange">
+              </select>
+            </div>
+
+            <!-- Completion Date + Built-In Interactive Calendar -->
+            <div class="space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="completionDateInput" class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Completion Date <span class="text-rsa-orange">*</span>
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <button id="dateTodayBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-orange-100 hover:bg-orange-200 dark:bg-orange-950 dark:hover:bg-orange-900 text-rsa-orange transition">
+                    Today
+                  </button>
+                  <button id="dateYesterdayBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition">
+                    Yesterday
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
+                <input id="completionDateInput" type="date" required
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-rsa-orange" />
+                <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 flex items-center justify-between">
+                  <span>RSA Portal Format:</span>
+                  <strong id="rsaDatePreview" class="font-mono text-slate-900 dark:text-white">--/--/----</strong>
+                </div>
+              </div>
+
+              <!-- Visual Interactive Month Calendar -->
+              <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <button id="calPrevMonthBtn" type="button" aria-label="Previous Month" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                  </button>
+                  <span id="calMonthYearLabel" class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">Month Year</span>
+                  <button id="calNextMonthBtn" type="button" aria-label="Next Month" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                  </button>
+                </div>
+                <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-slate-400">
+                  <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+                </div>
+                <div id="inlineCalendarGrid" class="grid grid-cols-7 gap-1 text-center"></div>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded-xl bg-rsa-orange hover:bg-rsa-orangeHover text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>Queue Lesson for RSA Upload</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Right Column: Selected Student's 12-Lesson Progress Grid -->
+        <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">Student EDT Progress (01–12)</h3>
+              <p id="progressStudentSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Select a student to view completed vs. remaining EDT lessons.
+              </p>
+            </div>
+            <div id="edtSyllabusGrid" class="grid grid-cols-2 gap-2"></div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
+            Green badges indicate lessons already logged or queued for this student. Tapping a pending lesson selects its code automatically.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: RSA PORTAL AUTO-FILL & MULTI-DEVICE SYNC                       -->
+    <!-- ===================================================================== -->
+    <section id="tab-export" class="tab-panel hidden space-y-6">
+      
+      <!-- Pending Queue Card -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+              Pending RSA Upload Queue (<span id="queueCountTitle">0</span>)
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Exact fields required by <code class="font-mono text-rsa-orange">ccwadi.rsa.ie/Secure/DriverUpload.aspx</code>
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="copyRsaScriptBtn" type="button" class="px-4 py-2.5 rounded-xl bg-rsa-orange hover:bg-rsa-orangeHover text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+              </svg>
+              <span>Copy RSA Auto-Fill Script</span>
+            </button>
+            <button id="markAllSubmittedBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition">
+              Mark All Submitted
+            </button>
+          </div>
+        </div>
+
+        <!-- Responsive Queue Table -->
+        <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold">
+                <th class="py-3 px-3.5">Student</th>
+                <th class="py-3 px-3.5">Driver Number</th>
+                <th class="py-3 px-3.5">Applicant DOB</th>
+                <th class="py-3 px-3.5">Logbook No.</th>
+                <th class="py-3 px-3.5">Lesson</th>
+                <th class="py-3 px-3.5">Completion Date</th>
+                <th class="py-3 px-3.5 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="pendingLessonsTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Bottom Grid: Instructions + Automatic Phone <-> Laptop Sync -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Step-by-Step RSA Portal Instructions -->
+        <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">How to Auto-Fill the RSA Portal in 10 Seconds</h3>
+            <ol class="space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+              <li class="flex items-start gap-3">
+                <span class="w-6 h-6 rounded-full bg-orange-100 dark:bg-orange-950 text-rsa-orange font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                <div>
+                  <strong>Open RSA Portal &amp; Log In:</strong> Go to <a href="https://ccwadi.rsa.ie/Secure/DriverUpload.aspx" target="_blank" rel="noopener noreferrer" class="text-rsa-orange underline font-medium">ccwadi.rsa.ie</a> on your laptop/desktop browser and sign in to your ADI account.
+                </div>
+              </li>
+              <li class="flex items-start gap-3">
+                <span class="w-6 h-6 rounded-full bg-orange-100 dark:bg-orange-950 text-rsa-orange font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                <div>
+                  <strong>Click "Copy RSA Auto-Fill Script" Above:</strong> Copies all pending lessons in your queue into a ready-to-run browser snippet.
+                </div>
+              </li>
+              <li class="flex items-start gap-3">
+                <span class="w-6 h-6 rounded-full bg-orange-100 dark:bg-orange-950 text-rsa-orange font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+                <div>
+                  <strong>Paste into Browser Console:</strong> On the RSA upload page, press <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono">F12</kbd> (or right-click &rarr; <em>Inspect</em> &rarr; <em>Console</em>), paste (<kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono">Ctrl+V</kbd>), and press <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono">Enter</kbd>. Every row populates automatically so you can review and click <strong>Submit All Lessons</strong>.
+                </div>
+              </li>
+            </ol>
+          </div>
+
+          <div class="pt-2">
+            <label for="generatedScriptBox" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+              Generated RSA Console Snippet (Preview)
+            </label>
+            <textarea id="generatedScriptBox" readonly rows="5"
+              class="w-full p-3 rounded-xl bg-slate-950 text-emerald-400 font-mono text-[11px] leading-relaxed border border-slate-800 focus:outline-none"></textarea>
+          </div>
+        </div>
+
+        <!-- Phone <-> Laptop Sync (Live Cloud Sync + Backup) -->
+        <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">Automatic Phone &harr; Laptop Sync</h3>
+              <span id="syncCardBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                Not Linked
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              Enter the same <strong>Instructor Sync Code</strong> on both your phone and laptop. Every permit scan and EDT lesson logged in the car will sync automatically the moment you open your laptop.
+            </p>
+
+            <!-- Cloud Sync Code Input -->
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2.5">
+              <label for="syncRoomCodeInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Your Private Instructor Sync Code
+              </label>
+              <div class="flex gap-2">
+                <input id="syncRoomCodeInput" type="text" placeholder="e.g. DS-ADI-43540"
+                  class="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-rsa-orange" />
+                <button id="connectSyncBtn" type="button" class="px-4 py-2 rounded-xl bg-rsa-orange hover:bg-rsa-orangeHover text-white text-xs font-bold shadow-sm transition shrink-0">
+                  Link Devices
+                </button>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <p id="syncHelperText" class="text-[11px] text-slate-500 dark:text-slate-400">
+                  Use a unique secret code (e.g. your ADI number + a secret word).
+                </p>
+                <button id="copyMagicSyncLinkBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 shrink-0 transition">
+                  Copy Magic Link
+                </button>
+              </div>
+            </div>
+
+            <!-- Manual JSON Fallback -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <button id="exportBackupBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4 text-rsa-orange" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                <span>Export JSON Backup</span>
+              </button>
+
+              <label for="importBackupInput" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold transition flex items-center justify-center gap-2 cursor-pointer">
+                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+                <span>Import JSON Backup</span>
+                <input id="importBackupInput" type="file" accept=".json,application/json" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-900 dark:text-amber-200 space-y-1">
+            <p class="font-semibold">Install on Phone Home Screen:</p>
+            <p class="leading-relaxed">
+              Open this hosted link on your phone &rarr; enter your Sync Code &rarr; tap <strong>Share &rarr; Add to Home Screen</strong> (iPhone) or <strong>&#8942; &rarr; Install App</strong> (Android). Permit OCR runs 100% on your phone; only your text roster &amp; pending queue sync across devices.
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * =========================================================================
+     * APP CONSTANTS, STATE & INITIALIZATION
+     * =========================================================================
+     */
+    const STORAGE_KEYS = {
+      STUDENTS: 'adi_edt_students_v1',
+      PENDING: 'adi_edt_pending_v1',
+      THEME: 'adi_edt_theme_v1',
+      SYNC_CODE: 'adi_edt_sync_code_v1'
+    };
+
+    const EDT_SYLLABUS = [
+      { code: '01', title: '01 — Car Controls and Safety Checks' },
+      { code: '02', title: '02 — Correct Positioning 1' },
+      { code: '03', title: '03 — Changing Direction 1' },
+      { code: '04', title: '04 — Progression Management' },
+      { code: '05', title: '05 — Correct Positioning 2' },
+      { code: '06', title: '06 — Anticipation and Reaction' },
+      { code: '07', title: '07 — Sharing the Road' },
+      { code: '08', title: '08 — Driving Safely Through Traffic' },
+      { code: '09', title: '09 — Changing Direction 2 (More Complex)' },
+      { code: '10', title: '10 — Speed Management' },
+      { code: '11', title: '11 — Driving Calmly' },
+      { code: '12', title: '12 — Night Driving' }
+    ];
+
+    const state = {
+      students: [],
+      pendingLessons: [],
+      syncCode: '',
+      lastSyncedHash: '',
+      syncPollTimer: null,
+      rawImageElement: null,
+      rotatedCanvas: null,
+      rotationDeg: 0,
+      calViewYear: new Date().getFullYear(),
+      calViewMonth: new Date().getMonth()
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      setupMobilePwaIcon();
+      initTheme();
+      loadFromStorage();
+      applyUrlSyncCodeParam();
+      populateLessonCodes();
+      setDefaultCompletionDate();
+      bindEvents();
+      renderAll();
+      initCloudSync();
+    });
+
+    /**
+     * =========================================================================
+     * MOBILE HOME-SCREEN ICON & WEB MANIFEST GENERATOR
+     * =========================================================================
+     */
+    function setupMobilePwaIcon() {
+      try {
+        const iconCanvas = document.createElement('canvas');
+        iconCanvas.width = 512;
+        iconCanvas.height = 512;
+        const ctx = iconCanvas.getContext('2d');
+
+        ctx.fillStyle = '#c85a32';
+        ctx.fillRect(0, 0, 512, 512);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 170px Inter, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('D&S', 256, 225);
+
+        ctx.font = 'bold 54px Inter, system-ui, sans-serif';
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.fillText('EDT SCANNER', 256, 355);
+
+        const iconDataUrl = iconCanvas.toDataURL('image/png');
+        const appleIcon = document.getElementById('dynamicAppIcon');
+        if (appleIcon) appleIcon.href = iconDataUrl;
+
+        const manifestObj = {
+          name: 'D&S Motoring School — EDT Scanner',
+          short_name: 'D&S EDT',
+          display: 'standalone',
+          background_color: '#0f172a',
+          theme_color: '#c85a32',
+          icons: [{ src: iconDataUrl, sizes: '512x512', type: 'image/png' }]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestEl = document.getElementById('dynamicManifest');
+        if (manifestEl) manifestEl.href = URL.createObjectURL(manifestBlob);
+      } catch (e) {
+        // Ignore if sandboxed
+      }
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem(STORAGE_KEYS.THEME);
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+    }
+
+    /**
+     * =========================================================================
+     * LOCAL STORAGE & CLOUD SYNC ENGINE
+     * =========================================================================
+     */
+    function loadFromStorage() {
+      try {
+        const s = localStorage.getItem(STORAGE_KEYS.STUDENTS);
+        const p = localStorage.getItem(STORAGE_KEYS.PENDING);
+        const c = localStorage.getItem(STORAGE_KEYS.SYNC_CODE);
+        state.students = s ? JSON.parse(s) : [];
+        state.pendingLessons = p ? JSON.parse(p) : [];
+        state.syncCode = c ? c.trim().toUpperCase() : '';
+        const syncInput = document.getElementById('syncRoomCodeInput');
+        if (syncInput && state.syncCode) syncInput.value = state.syncCode;
+      } catch (e) {
+        state.students = [];
+        state.pendingLessons = [];
+      }
+    }
+
+    function applyUrlSyncCodeParam() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const urlSync = (params.get('sync') || '').trim().toUpperCase();
+        if (urlSync && urlSync.length >= 4) {
+          state.syncCode = urlSync;
+          localStorage.setItem(STORAGE_KEYS.SYNC_CODE, urlSync);
+          const syncInput = document.getElementById('syncRoomCodeInput');
+          if (syncInput) syncInput.value = urlSync;
+        }
+      } catch (_) {}
+    }
+
+    function saveToStorage(skipPush = false) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(state.students));
+        localStorage.setItem(STORAGE_KEYS.PENDING, JSON.stringify(state.pendingLessons));
+      } catch (e) {
+        showToast('Storage quota warning — export a JSON backup.', 'error');
+      }
+      if (!skipPush && state.syncCode) {
+        pushToCloudSync();
+      }
+    }
+
+    async function getSyncChannelTopic(code) {
+      const enc = new TextEncoder().encode('ds-edt-sync-v2:' + code.toUpperCase());
+      const hashBuf = await crypto.subtle.digest('SHA-256', enc);
+      const hashHex = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 28);
+      return `ds-edt-${hashHex}`;
+    }
+
+    function updateSyncUiBadge(status, label) {
+      const dot = document.getElementById('syncDot');
+      const text = document.getElementById('syncStatusText');
+      const cardBadge = document.getElementById('syncCardBadge');
+      if (!dot || !text || !cardBadge) return;
+
+      if (status === 'synced') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        text.textContent = label || 'Synced Live';
+        cardBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300';
+        cardBadge.textContent = `Linked: ${state.syncCode}`;
+      } else if (status === 'syncing') {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+        text.textContent = 'Syncing...';
+      } else if (status === 'error') {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        text.textContent = 'Sync Retry';
+        cardBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300';
+        cardBadge.textContent = 'Check Internet / Tap Pill';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        text.textContent = 'Tap to Link';
+        cardBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+        cardBadge.textContent = 'Not Linked';
+      }
+    }
+
+    async function initCloudSync() {
+      if (!state.syncCode) {
+        updateSyncUiBadge('local');
+        return;
+      }
+      await pullFromCloudSync();
+      if (state.syncPollTimer) clearInterval(state.syncPollTimer);
+      state.syncPollTimer = setInterval(() => {
+        if (!document.hidden && state.syncCode) {
+          pullFromCloudSync(true);
+        }
+      }, 12000);
+    }
+
+    async function pushToCloudSync() {
+      if (!state.syncCode) return;
+      try {
+        updateSyncUiBadge('syncing');
+        const topic = await getSyncChannelTopic(state.syncCode);
+        const payload = {
+          updatedAt: Date.now(),
+          students: state.students,
+          pendingLessons: state.pendingLessons
+        };
+        const serialized = JSON.stringify(payload);
+        state.lastSyncedHash = serialized;
+        const res = await fetch(`https://ntfy.sh/${topic}`, {
+          method: 'POST',
+          mode: 'cors',
+          body: serialized
+        });
+        if (!res.ok) throw new Error('Sync write failed');
+        updateSyncUiBadge('synced', 'Synced Live');
+      } catch (e) {
+        updateSyncUiBadge('error');
+      }
+    }
+
+    async function pullFromCloudSync(silent = false) {
+      if (!state.syncCode) return;
+      try {
+        if (!silent) updateSyncUiBadge('syncing');
+        const topic = await getSyncChannelTopic(state.syncCode);
+        const res = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=72h`, {
+          method: 'GET',
+          mode: 'cors',
+          cache: 'no-store'
+        });
+        if (!res.ok) throw new Error('Sync read failed');
+        const rawLines = (await res.text()).trim().split('\n').filter(Boolean);
+
+        let latestRemote = null;
+        for (const line of rawLines) {
+          try {
+            const evt = JSON.parse(line);
+            if (evt && evt.event === 'message' && evt.message) {
+              const parsed = JSON.parse(evt.message);
+              if (parsed && Array.isArray(parsed.students)) {
+                latestRemote = parsed;
+              }
+            }
+          } catch (_) {}
+        }
+
+        if (!latestRemote) {
+          if (state.students.length > 0 || state.pendingLessons.length > 0) {
+            await pushToCloudSync();
+          } else {
+            updateSyncUiBadge('synced', 'Synced Live');
+          }
+          return;
+        }
+
+        const studentMap = new Map();
+        [...state.students, ...latestRemote.students].forEach(s => {
+          if (s && s.id) studentMap.set(s.id, s);
+        });
+        const mergedStudents = Array.from(studentMap.values());
+
+        const lessonMap = new Map();
+        [...state.pendingLessons, ...(latestRemote.pendingLessons || [])].forEach(l => {
+          if (l && l.id) lessonMap.set(l.id, l);
+        });
+        const mergedLessons = Array.from(lessonMap.values());
+
+        const changed =
+          mergedStudents.length !== state.students.length ||
+          mergedLessons.length !== state.pendingLessons.length;
+
+        state.students = mergedStudents;
+        state.pendingLessons = mergedLessons;
+        saveToStorage(true);
+        renderAll();
+        updateSyncUiBadge('synced', 'Synced Live');
+
+        if (changed && silent) {
+          showToast('Synced new students/lessons from your other device!', 'success');
+        }
+      } catch (e) {
+        updateSyncUiBadge('error');
+      }
+    }
+
+    async function handleConnectSyncCode() {
+      const input = document.getElementById('syncRoomCodeInput');
+      const code = (input.value || '').trim().toUpperCase();
+      if (code.length < 4) {
+        showToast('Enter a Sync Code of at least 4 characters (e.g. DS-ADI-43540).', 'error');
+        return;
+      }
+      state.syncCode = code;
+      localStorage.setItem(STORAGE_KEYS.SYNC_CODE, code);
+      try {
+        const cleanUrl = `${window.location.origin}${window.location.pathname}?sync=${encodeURIComponent(code)}`;
+        window.history.replaceState({}, '', cleanUrl);
+      } catch (_) {}
+      showToast(`Linking devices with code "${code}"...`, 'info');
+      await initCloudSync();
+    }
+
+    function handleCopyMagicSyncLink() {
+      const code = (document.getElementById('syncRoomCodeInput').value || state.syncCode || '').trim().toUpperCase();
+      if (code.length < 4) {
+        showToast('Enter and link a Sync Code first.', 'error');
+        return;
+      }
+      const magicUrl = `${window.location.origin}${window.location.pathname}?sync=${encodeURIComponent(code)}`;
+      copyTextFallback(magicUrl);
+      showToast('Magic Sync Link copied! Open it on your phone to auto-link.', 'success');
+    }
+
+    /**
+     * =========================================================================
+     * NAVIGATION & EVENT BINDINGS
+     * =========================================================================
+     */
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isMatch = btn.dataset.tab === tabName;
+        if (isMatch) {
+          btn.classList.add('border-rsa-orange', 'text-rsa-orange', 'font-semibold');
+          btn.classList.remove('border-transparent', 'text-slate-600', 'dark:text-slate-400', 'font-medium');
+        } else {
+          btn.classList.remove('border-rsa-orange', 'text-rsa-orange', 'font-semibold');
+          btn.classList.add('border-transparent', 'text-slate-600', 'dark:text-slate-400', 'font-medium');
+        }
+      });
+
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
+      });
+
+      if (tabName === 'export') {
+        renderPendingQueue();
+      } else if (tabName === 'log') {
+        renderLessonStudentSelect();
+        renderEdtSyllabusProgress();
+        renderInlineCalendar();
+      }
+    }
+
+    function populateLessonCodes() {
+      const select = document.getElementById('lessonCodeSelect');
+      if (!select) return;
+      select.innerHTML = EDT_SYLLABUS.map(item =>
+        `<option value="${item.code}">${item.title}</option>`
+      ).join('');
+    }
+
+    function setDefaultCompletionDate() {
+      const input = document.getElementById('completionDateInput');
+      if (!input) return;
+      const todayIso = toIsoDate(new Date());
+      input.value = todayIso;
+      updateRsaDatePreview();
+    }
+
+    function toIsoDate(d) {
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function isoToRsaFormat(iso) {
+      if (!iso || !iso.includes('-')) return '--/--/----';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function updateRsaDatePreview() {
+      const input = document.getElementById('completionDateInput');
+      const preview = document.getElementById('rsaDatePreview');
+      if (!input || !preview) return;
+      preview.textContent = isoToRsaFormat(input.value);
+      if (input.value && input.value.includes('-')) {
+        const [y, m] = input.value.split('-').map(Number);
+        if (!isNaN(y) && !isNaN(m)) {
+          state.calViewYear = y;
+          state.calViewMonth = m - 1;
+        }
+      }
+      renderInlineCalendar();
+    }
+
+    function bindEvents() {
+      document.getElementById('themeToggleBtn').addEventListener('click', toggleTheme);
+
+      document.getElementById('syncStatusPill').addEventListener('click', () => {
+        if (state.syncCode) {
+          pullFromCloudSync();
+        } else {
+          switchTab('export');
+          document.getElementById('syncRoomCodeInput').focus();
+        }
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Permit Scanner & Rotation
+      document.getElementById('permitFileInput').addEventListener('change', handlePermitImageUpload);
+      document.getElementById('rotateLeftBtn').addEventListener('click', () => rotatePreviewImage(-90));
+      document.getElementById('rotateRightBtn').addEventListener('click', () => rotatePreviewImage(90));
+      document.getElementById('rescanBtn').addEventListener('click', () => runWholePermitOcr());
+
+      // Auto-format DOB slashes (dd/mm/yyyy)
+      document.getElementById('applicantDobInput').addEventListener('input', (e) => {
+        let digits = e.target.value.replace(/\D/g, '').slice(0, 8);
+        if (digits.length >= 5) {
+          e.target.value = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+        } else if (digits.length >= 3) {
+          e.target.value = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+        } else {
+          e.target.value = digits;
+        }
+      });
+
+      // Student Form & Search
+      document.getElementById('studentForm').addEventListener('submit', handleSaveStudent);
+      document.getElementById('clearStudentFormBtn').addEventListener('click', resetStudentForm);
+      document.getElementById('studentSearchInput').addEventListener('input', renderStudentRoster);
+
+      // Lesson Logging & Calendar Controls
+      document.getElementById('logLessonForm').addEventListener('submit', handleAddLesson);
+      document.getElementById('lessonStudentSelect').addEventListener('change', renderEdtSyllabusProgress);
+      document.getElementById('completionDateInput').addEventListener('change', updateRsaDatePreview);
+
+      document.getElementById('dateTodayBtn').addEventListener('click', () => {
+        document.getElementById('completionDateInput').value = toIsoDate(new Date());
+        updateRsaDatePreview();
+      });
+
+      document.getElementById('dateYesterdayBtn').addEventListener('click', () => {
+        const yest = new Date();
+        yest.setDate(yest.getDate() - 1);
+        document.getElementById('completionDateInput').value = toIsoDate(yest);
+        updateRsaDatePreview();
+      });
+
+      document.getElementById('calPrevMonthBtn').addEventListener('click', () => {
+        state.calViewMonth--;
+        if (state.calViewMonth < 0) {
+          state.calViewMonth = 11;
+          state.calViewYear--;
+        }
+        renderInlineCalendar();
+      });
+
+      document.getElementById('calNextMonthBtn').addEventListener('click', () => {
+        state.calViewMonth++;
+        if (state.calViewMonth > 11) {
+          state.calViewMonth = 0;
+          state.calViewYear++;
+        }
+        renderInlineCalendar();
+      });
+
+      // RSA Export & Cloud Sync
+      document.getElementById('copyRsaScriptBtn').addEventListener('click', handleCopyRsaScript);
+      document.getElementById('markAllSubmittedBtn').addEventListener('click', handleMarkAllSubmitted);
+      document.getElementById('connectSyncBtn').addEventListener('click', handleConnectSyncCode);
+      document.getElementById('copyMagicSyncLinkBtn').addEventListener('click', handleCopyMagicSyncLink);
+      document.getElementById('exportBackupBtn').addEventListener('click', handleExportBackup);
+      document.getElementById('importBackupInput').addEventListener('change', handleImportBackup);
+
+      // Refresh sync when app comes back to foreground on phone or laptop
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && state.syncCode) {
+          pullFromCloudSync(true);
+        }
+      });
+    }
+
+    /**
+     * =========================================================================
+     * INTERACTIVE INLINE MONTH CALENDAR
+     * =========================================================================
+     */
+    function renderInlineCalendar() {
+      const grid = document.getElementById('inlineCalendarGrid');
+      const label = document.getElementById('calMonthYearLabel');
+      const dateInput = document.getElementById('completionDateInput');
+      if (!grid || !label || !dateInput) return;
+
+      const monthNames = [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
+      ];
+      label.textContent = `${monthNames[state.calViewMonth]} ${state.calViewYear}`;
+
+      const firstDayOfMonth = new Date(state.calViewYear, state.calViewMonth, 1);
+      // Convert Sunday=0..Saturday=6 into Monday=0..Sunday=6
+      const startOffset = (firstDayOfMonth.getDay() + 6) % 7;
+      const daysInMonth = new Date(state.calViewYear, state.calViewMonth + 1, 0).getDate();
+
+      const selectedIso = dateInput.value;
+      const todayIso = toIsoDate(new Date());
+
+      let cellsHtml = '';
+      for (let i = 0; i < startOffset; i++) {
+        cellsHtml += `<div></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const cellDate = new Date(state.calViewYear, state.calViewMonth, day);
+        const cellIso = toIsoDate(cellDate);
+        const isSelected = cellIso === selectedIso;
+        const isToday = cellIso === todayIso;
+
+        let btnClass = 'py-2 rounded-xl text-xs font-semibold transition ';
+        if (isSelected) {
+          btnClass += 'bg-rsa-orange text-white shadow-sm';
+        } else if (isToday) {
+          btnClass += 'bg-orange-100 dark:bg-orange-950/70 text-rsa-orange border border-rsa-orange/40';
+        } else {
+          btnClass += 'hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200';
+        }
+
+        cellsHtml += `
+          <button type="button" data-cal-date="${cellIso}" class="${btnClass}">
+            ${day}
+          </button>
+        `;
+      }
+
+      grid.innerHTML = cellsHtml;
+      grid.querySelectorAll('button[data-cal-date]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          dateInput.value = btn.dataset.calDate;
+          updateRsaDatePreview();
+        });
+      });
+    }
+
+    /**
+     * =========================================================================
+     * DUAL-PASS IRISH NDLS LEARNER PERMIT OCR PIPELINE
+     * =========================================================================
+     */
+    function handlePermitImageUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          state.rawImageElement = img;
+          state.rotationDeg = 0;
+          renderRotatedCanvas();
+          runWholePermitOcr();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function rotatePreviewImage(deltaDeg) {
+      if (!state.rawImageElement) return;
+      state.rotationDeg = (state.rotationDeg + deltaDeg + 360) % 360;
+      renderRotatedCanvas();
+      runWholePermitOcr();
+    }
+
+    function renderRotatedCanvas() {
+      const img = state.rawImageElement;
+      if (!img) return;
+
+      const angle = state.rotationDeg;
+      const swap = angle === 90 || angle === 270;
+      const srcW = swap ? img.naturalHeight : img.naturalWidth;
+      const srcH = swap ? img.naturalWidth : img.naturalHeight;
+
+      // Upscale cleanly to ~1600px max dimension for sharp OCR
+      const targetMax = 1600;
+      const scale = Math.max(1, targetMax / Math.max(srcW, srcH));
+      const outW = Math.round(srcW * scale);
+      const outH = Math.round(srcH * scale);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = outW;
+      canvas.height = outH;
+      const ctx = canvas.getContext('2d');
+
+      ctx.save();
+      ctx.translate(outW / 2, outH / 2);
+      ctx.rotate((angle * Math.PI) / 180);
+      const drawW = swap ? outH : outW;
+      const drawH = swap ? outW : outH;
+      ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.restore();
+
+      state.rotatedCanvas = canvas;
+
+      const previewWrapper = document.getElementById('previewWrapper');
+      const previewImg = document.getElementById('permitPreviewImg');
+      const angleBadge = document.getElementById('rotationAngleBadge');
+
+      if (previewWrapper) previewWrapper.classList.remove('hidden');
+      if (previewImg) previewImg.src = canvas.toDataURL('image/jpeg', 0.92);
+      if (angleBadge) angleBadge.textContent = `${angle}°`;
+    }
+
+    function buildHighContrastPermitCanvas(sourceCanvas) {
+      const w = sourceCanvas.width;
+      const h = sourceCanvas.height;
+      const hcCanvas = document.createElement('canvas');
+      hcCanvas.width = w;
+      hcCanvas.height = h;
+      const ctx = hcCanvas.getContext('2d');
+      ctx.drawImage(sourceCanvas, 0, 0);
+
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+
+      // Red-channel-weighted grayscale strips pink NDLS security guilloche lines
+      for (let i = 0; i < d.length; i += 4) {
+        const lum = 0.65 * d[i] + 0.25 * d[i + 1] + 0.10 * d[i + 2];
+        const contrasted = lum < 138 ? Math.max(0, lum * 0.6) : Math.min(255, lum * 1.18);
+        d[i] = d[i + 1] = d[i + 2] = contrasted;
+      }
+      ctx.putImageData(imgData, 0, 0);
+      return hcCanvas;
+    }
+
+    async function runWholePermitOcr() {
+      if (!state.rotatedCanvas || typeof Tesseract === 'undefined') return;
+
+      const progressBox = document.getElementById('ocrProgressBox');
+      const statusLabel = document.getElementById('ocrStatusLabel');
+      const percentLabel = document.getElementById('ocrPercentLabel');
+      const progressBar = document.getElementById('ocrProgressBar');
+      const diagBox = document.getElementById('ocrDiagnosticBox');
+      const diagSummary = document.getElementById('ocrDiagnosticSummary');
+      const rawOutput = document.getElementById('ocrRawOutput');
+
+      progressBox.classList.remove('hidden');
+      diagBox.classList.add('hidden');
+      progressBar.style.width = '5%';
+      percentLabel.textContent = '5%';
+      statusLabel.textContent = 'Pass 1/2: High-contrast NDLS scan...';
+
+      try {
+        const hcCanvas = buildHighContrastPermitCanvas(state.rotatedCanvas);
+
+        // Pass 1: High-contrast pink-stripped pass (best for 1. Surname, 2. Name, 4d. Driver No)
+        const res1 = await Tesseract.recognize(hcCanvas, 'eng', {
+          logger: (m) => {
+            if (m.status === 'recognizing text') {
+              const pct = Math.round(m.progress * 50);
+              progressBar.style.width = `${pct}%`;
+              percentLabel.textContent = `${pct}%`;
+            }
+          }
+        });
+
+        statusLabel.textContent = 'Pass 2/2: Natural ink pass (DOB)...';
+
+        // Pass 2: Natural upscaled image pass (best for 3. DD.MM.YY dots)
+        const res2 = await Tesseract.recognize(state.rotatedCanvas, 'eng', {
+          logger: (m) => {
+            if (m.status === 'recognizing text') {
+              const pct = 50 + Math.round(m.progress * 50);
+              progressBar.style.width = `${pct}%`;
+              percentLabel.textContent = `${pct}%`;
+            }
+          }
+        });
+
+        const text1 = (res1 && res1.data && res1.data.text) || '';
+        const text2 = (res2 && res2.data && res2.data.text) || '';
+
+        const parsed1 = parseWholeIrishPermitText(text1);
+        const parsed2 = parseWholeIrishPermitText(text2);
+
+        // Merge strongest fields from both passes
+        const finalName =
+          parsed1.name.length >= parsed2.name.length ? parsed1.name : parsed2.name;
+        const finalDriverNo = parsed1.driverNumber || parsed2.driverNumber;
+        const finalDob = parsed2.dob || parsed1.dob;
+
+        const nameInput = document.getElementById('studentNameInput');
+        const driverInput = document.getElementById('driverNumberInput');
+        const dobInput = document.getElementById('applicantDobInput');
+
+        if (finalName && finalName.length >= 3) nameInput.value = finalName;
+        if (finalDriverNo) driverInput.value = finalDriverNo;
+        if (finalDob) dobInput.value = finalDob;
+
+        const foundParts = [];
+        if (finalName) foundParts.push(`Name: ${finalName}`);
+        if (finalDob) foundParts.push(`DOB: ${finalDob}`);
+        if (finalDriverNo) foundParts.push(`Driver No: ${finalDriverNo}`);
+
+        const missedParts = [];
+        if (!finalName) missedParts.push('Name');
+        if (!finalDob) missedParts.push('DOB');
+        if (!finalDriverNo) missedParts.push('Driver No');
+
+        diagSummary.innerHTML =
+          `<span class="text-emerald-600 dark:text-emerald-400">${foundParts.join(' &nbsp;|&nbsp; ') || 'No fields matched'}</span>` +
+          (missedParts.length
+            ? `<br><span class="text-amber-600 dark:text-amber-400">Missed: ${missedParts.join(', ')} — try rotating if sideways or type manually.</span>`
+            : '');
+
+        rawOutput.textContent = `--- PASS 1 (HIGH CONTRAST) ---\n${text1.trim()}\n\n--- PASS 2 (NATURAL) ---\n${text2.trim()}`;
+        diagBox.classList.remove('hidden');
+
+        if (foundParts.length === 3) {
+          showToast('Permit scanned! Name, DOB & Driver Number extracted.', 'success');
+        } else if (foundParts.length > 0) {
+          showToast(`Extracted ${foundParts.length}/3 fields — verify below.`, 'info');
+        } else {
+          showToast('Could not read permit text — check orientation or type manually.', 'error');
+        }
+      } catch (err) {
+        showToast('OCR error — please check your connection for Tesseract engine.', 'error');
+      } finally {
+        progressBox.classList.add('hidden');
+      }
+    }
+
+    function parseWholeIrishPermitText(rawText) {
+      const lines = rawText
+        .split('\n')
+        .map(l => l.trim())
+        .filter(Boolean);
+
+      // 1. Field 4d: 9-digit Irish Driver Number
+      let driverNumber = '';
+      const explicit4d = rawText.match(/4d[.,:\s-]*([0-9]{9})\b/i);
+      if (explicit4d) {
+        driverNumber = explicit4d[1];
+      } else {
+        const nineDigitMatches = rawText.match(/\b\d{9}\b/g);
+        if (nineDigitMatches && nineDigitMatches.length > 0) {
+          driverNumber = nineDigitMatches[0];
+        }
+      }
+
+      // 2. Field 3: Irish Permit DOB (DD.MM.YY or DD.MM.YYYY)
+      let dob = '';
+      let dobLineIndex = -1;
+
+      const expandYear = (yyStr) => {
+        if (yyStr.length === 4) return yyStr;
+        const yy = parseInt(yyStr, 10);
+        const currentTwoDigitYear = new Date().getFullYear() % 100;
+        return yy > currentTwoDigitYear - 15 ? `19${yyStr}` : `20${yyStr}`;
+      };
+
+      const isValidBirthDate = (dd, mm, yyyy) => {
+        const d = parseInt(dd, 10);
+        const m = parseInt(mm, 10);
+        const y = parseInt(yyyy, 10);
+        return d >= 1 && d <= 31 && m >= 1 && m <= 12 && y >= 1940 && y <= 2012;
+      };
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        // Line starting with 3. (e.g. "3. 08.05.85 IRELAND" or "3.0805.85")
+        const field3Match = line.match(/^3[.,:\s-]*(\d{2})[.,/\s-]?(\d{2})[.,/\s-]?(\d{2,4})\b/);
+        if (field3Match) {
+          const [, dd, mm, rawY] = field3Match;
+          const yyyy = expandYear(rawY);
+          if (isValidBirthDate(dd, mm, yyyy)) {
+            dob = `${dd}/${mm}/${yyyy}`;
+            dobLineIndex = i;
+            break;
+          }
+        }
+      }
+
+      if (!dob) {
+        const validDobs = [];
+        for (let i = 0; i < lines.length; i++) {
+          // Skip expiry/issue lines 4a / 4b
+          if (/^4[ab][.,:\s-]/i.test(lines[i])) continue;
+          const m = lines[i].match(/\b(\d{2})[.,/-](\d{2})[.,/-](\d{2,4})\b/);
+          if (m) {
+            const [, dd, mm, rawY] = m;
+            const yyyy = expandYear(rawY);
+            if (isValidBirthDate(dd, mm, yyyy)) {
+              validDobs.push({ dob: `${dd}/${mm}/${yyyy}`, year: parseInt(yyyy, 10), idx: i });
+            }
+          }
+        }
+        if (validDobs.length > 0) {
+          validDobs.sort((a, b) => a.year - b.year);
+          dob = validDobs[0].dob;
+          dobLineIndex = validDobs[0].idx;
+        }
+      }
+
+      // 3. Fields 1 (Surname) & 2 (First Name)
+      const noiseWords = new Set([
+        'CEAD', 'FOGHLAIMEORA', 'LEARNER', 'PERMIT', 'EIRE', 'ÉIRE', 'IRELAND',
+        'BAILI', 'VALID', 'COUNTRY', 'ISSUE', 'ONLY', 'ROAD', 'SAFETY', 'AUTHORITY',
+        'WORKING', 'SAVE', 'LIVES', 'DRIVING', 'LICENCE'
+      ]);
+
+      const cleanNameToken = (raw) => {
+        const cleaned = raw
+          .replace(/[^A-Za-zÀ-ÿ'-]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (!cleaned) return '';
+        const parts = cleaned.split(' ').filter(w => w.length >= 3 && !noiseWords.has(w.toUpperCase()));
+        if (parts.length === 0 || parts.length > 2) return '';
+        return parts
+          .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+          .join(' ');
+      };
+
+      let surname = '';
+      let firstName = '';
+      let line2Idx = -1;
+
+      const searchLimit = dobLineIndex > 0 ? dobLineIndex : lines.length;
+
+      for (let i = 0; i < searchLimit; i++) {
+        const line = lines[i];
+
+        // Check inline "1. HUTCHINSON 2. DAVID" on same line
+        const bothMatch = line.match(/(?:^|\s)[1lI|][.,:\s-]+([A-Za-zÀ-ÿ'-]{3,20})\s+[2Z][.,:\s-]+([A-Za-zÀ-ÿ'-]{3,20})\b/);
+        if (bothMatch) {
+          surname = cleanNameToken(bothMatch[1]);
+          firstName = cleanNameToken(bothMatch[2]);
+          line2Idx = i;
+          break;
+        }
+
+        const f1Match = line.match(/^[1lI|!][.,:\s-]+(.+)$/);
+        if (f1Match && !surname) {
+          const candidate = cleanNameToken(f1Match[1]);
+          if (candidate) surname = candidate;
+        }
+
+        const f2Match = line.match(/^[2Z][.,:\s-]+(.+)$/);
+        if (f2Match && !firstName) {
+          const candidate = cleanNameToken(f2Match[1]);
+          if (candidate) {
+            firstName = candidate;
+            line2Idx = i;
+          }
+        }
+      }
+
+      // Adjacent line above 2. DAVID is always 1. SURNAME on NDLS permits
+      if (firstName && !surname && line2Idx > 0) {
+        const aboveLine = lines[line2Idx - 1].replace(/^[1lI|!][.,:\s-]*/, '');
+        const candidate = cleanNameToken(aboveLine);
+        if (candidate) surname = candidate;
+      }
+
+      const fullName = [firstName, surname].filter(Boolean).join(' ').trim();
+
+      return {
+        name: fullName,
+        driverNumber,
+        dob
+      };
+    }
+
+    /**
+     * =========================================================================
+     * STUDENT ROSTER MANAGEMENT
+     * =========================================================================
+     */
+    function handleSaveStudent(e) {
+      e.preventDefault();
+
+      const editingId = document.getElementById('editingStudentId').value;
+      const name = document.getElementById('studentNameInput').value.trim();
+      const driverNumber = document.getElementById('driverNumberInput').value.replace(/\s+/g, '').trim();
+      const dob = document.getElementById('applicantDobInput').value.trim();
+      const logbookNumber = document.getElementById('logbookNumberInput').value.trim();
+
+      if (!name || !driverNumber || !dob || !logbookNumber) {
+        showToast('Please fill in all required student fields.', 'error');
+        return;
+      }
+
+      if (!/^\d{2}\/\d{2}\/\d{4}$/.test(dob)) {
+        showToast('Applicant DOB must be in dd/mm/yyyy format.', 'error');
+        return;
+      }
+
+      if (editingId) {
+        const idx = state.students.findIndex(s => s.id === editingId);
+        if (idx !== -1) {
+          state.students[idx] = {
+            ...state.students[idx],
+            name,
+            driverNumber,
+            dob,
+            logbookNumber,
+            updatedAt: Date.now()
+          };
+          showToast(`Updated ${name}'s profile.`, 'success');
+        }
+      } else {
+        const existing = state.students.find(s => s.driverNumber === driverNumber);
+        if (existing) {
+          existing.name = name;
+          existing.dob = dob;
+          existing.logbookNumber = logbookNumber;
+          existing.updatedAt = Date.now();
+          showToast(`Updated existing student ${name}.`, 'success');
+        } else {
+          state.students.unshift({
+            id: 'stu_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name,
+            driverNumber,
+            dob,
+            logbookNumber,
+            completedCodes: [],
+            createdAt: Date.now()
+          });
+          showToast(`${name} added to your roster!`, 'success');
+        }
+      }
+
+      saveToStorage();
+      resetStudentForm();
+      renderAll();
+    }
+
+    function resetStudentForm() {
+      document.getElementById('editingStudentId').value = '';
+      document.getElementById('studentForm').reset();
+      document.getElementById('saveStudentBtn').querySelector('span').textContent = 'Save Student to Roster';
+      document.getElementById('previewWrapper').classList.add('hidden');
+      document.getElementById('ocrDiagnosticBox').classList.add('hidden');
+      state.rawImageElement = null;
+      state.rotatedCanvas = null;
+    }
+
+    function editStudent(studentId) {
+      const stu = state.students.find(s => s.id === studentId);
+      if (!stu) return;
+      document.getElementById('editingStudentId').value = stu.id;
+      document.getElementById('studentNameInput').value = stu.name;
+      document.getElementById('driverNumberInput').value = stu.driverNumber;
+      document.getElementById('applicantDobInput').value = stu.dob;
+      document.getElementById('logbookNumberInput').value = stu.logbookNumber;
+      document.getElementById('saveStudentBtn').querySelector('span').textContent = 'Update Student Profile';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteStudent(studentId) {
+      const stu = state.students.find(s => s.id === studentId);
+      if (!stu) return;
+      showConfirmModal(
+        'Remove Student',
+        `Remove ${stu.name} (${stu.driverNumber}) from your saved roster?`,
+        () => {
+          state.students = state.students.filter(s => s.id !== studentId);
+          saveToStorage();
+          renderAll();
+          showToast(`Removed ${stu.name}.`, 'info');
+        }
+      );
+    }
+
+    function quickLogForStudent(studentId) {
+      switchTab('log');
+      const select = document.getElementById('lessonStudentSelect');
+      select.value = studentId;
+      renderEdtSyllabusProgress();
+
+      // Auto-select next uncompleted lesson code
+      const stu = state.students.find(s => s.id === studentId);
+      if (stu) {
+        const done = new Set([
+          ...(stu.completedCodes || []),
+          ...state.pendingLessons.filter(p => p.studentId === studentId).map(p => p.lessonCode)
+        ]);
+        const nextLesson = EDT_SYLLABUS.find(item => !done.has(item.code));
+        if (nextLesson) {
+          document.getElementById('lessonCodeSelect').value = nextLesson.code;
+        }
+      }
+    }
+
+    function renderStudentRoster() {
+      const grid = document.getElementById('studentRosterGrid');
+      const countEl = document.getElementById('studentRosterCount');
+      const query = (document.getElementById('studentSearchInput').value || '').toLowerCase().trim();
+
+      const filtered = state.students.filter(s =>
+        s.name.toLowerCase().includes(query) ||
+        s.driverNumber.includes(query) ||
+        s.logbookNumber.includes(query)
+      );
+
+      countEl.textContent = state.students.length;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full text-center py-8 px-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-dashed border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            ${state.students.length === 0 ? 'No students saved yet. Scan a Learner Permit or fill in the form above to add your first student.' : 'No students match your search.'}
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(stu => {
+        const queuedCount = state.pendingLessons.filter(l => l.studentId === stu.id).length;
+        const doneCount = new Set([
+          ...(stu.completedCodes || []),
+          ...state.pendingLessons.filter(l => l.studentId === stu.id).map(l => l.lessonCode)
+        ]).size;
+
+        return `
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h4 class="font-bold text-sm text-slate-900 dark:text-white">${escapeHtml(stu.name)}</h4>
+                <div class="text-xs font-mono text-slate-500 dark:text-slate-400 mt-0.5">
+                  Permit: <span class="text-slate-700 dark:text-slate-300">${escapeHtml(stu.driverNumber)}</span> &bull; DOB: ${escapeHtml(stu.dob)}
+                </div>
+                <div class="text-xs font-mono text-slate-500 dark:text-slate-400">
+                  Logbook: <span class="text-slate-700 dark:text-slate-300">${escapeHtml(stu.logbookNumber)}</span>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                ${doneCount}/12 EDT
+              </span>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-800/70">
+              <button type="button" onclick="quickLogForStudent('${stu.id}')" class="px-3 py-1.5 rounded-lg bg-rsa-orange hover:bg-rsa-orangeHover text-white text-xs font-semibold transition">
+                + Log Lesson ${queuedCount > 0 ? `(${queuedCount} queued)` : ''}
+              </button>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="editStudent('${stu.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-200/80 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 transition">
+                  Edit
+                </button>
+                <button type="button" onclick="deleteStudent('${stu.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-100/80 hover:bg-red-200 dark:bg-red-950/60 dark:hover:bg-red-900/60 text-xs font-medium text-red-700 dark:text-red-300 transition">
+                  Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * =========================================================================
+     * EDT LESSON LOGGING & 12-LESSON PROGRESS TRACKER
+     * =========================================================================
+     */
+    function renderLessonStudentSelect() {
+      const select = document.getElementById('lessonStudentSelect');
+      const currentVal = select.value;
+      select.innerHTML = `<option value="">-- Select a Saved Student --</option>` +
+        state.students.map(s =>
+          `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.driverNumber)})</option>`
+        ).join('');
+      if (currentVal && state.students.some(s => s.id === currentVal)) {
+        select.value = currentVal;
+      }
+    }
+
+    function renderEdtSyllabusProgress() {
+      const grid = document.getElementById('edtSyllabusGrid');
+      const subtitle = document.getElementById('progressStudentSubtitle');
+      const studentId = document.getElementById('lessonStudentSelect').value;
+      const stu = state.students.find(s => s.id === studentId);
+
+      if (!stu) {
+        subtitle.textContent = 'Select a student to view completed vs. remaining EDT lessons.';
+        grid.innerHTML = EDT_SYLLABUS.map(item => `
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+            <span class="font-bold">EDT ${item.code}</span>
+          </div>
+        `).join('');
+        return;
+      }
+
+      subtitle.textContent = `Showing EDT progress for ${stu.name} (Logbook #${stu.logbookNumber})`;
+      const submittedSet = new Set(stu.completedCodes || []);
+      const queuedSet = new Set(state.pendingLessons.filter(l => l.studentId === stu.id).map(l => l.lessonCode));
+
+      grid.innerHTML = EDT_SYLLABUS.map(item => {
+        const isSubmitted = submittedSet.has(item.code);
+        const isQueued = queuedSet.has(item.code);
+
+        let badgeClass = 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-rsa-orange';
+        let statusTag = 'Pending';
+        if (isSubmitted) {
+          badgeClass = 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300';
+          statusTag = 'Uploaded';
+        } else if (isQueued) {
+          badgeClass = 'bg-orange-50 dark:bg-orange-950/40 border-orange-200 dark:border-orange-800 text-orange-800 dark:text-orange-300';
+          statusTag = 'Queued';
+        }
+
+        return `
+          <button type="button" onclick="selectLessonCodeFromGrid('${item.code}')" class="p-2.5 rounded-xl border text-left transition flex items-center justify-between gap-1 ${badgeClass}">
+            <span class="text-xs font-bold">EDT ${item.code}</span>
+            <span class="text-[10px] font-semibold uppercase">${statusTag}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectLessonCodeFromGrid(code) {
+      document.getElementById('lessonCodeSelect').value = code;
+      showToast(`Selected EDT Lesson ${code}`, 'info');
+    }
+
+    function handleAddLesson(e) {
+      e.preventDefault();
+      const studentId = document.getElementById('lessonStudentSelect').value;
+      const lessonCode = document.getElementById('lessonCodeSelect').value;
+      const isoDate = document.getElementById('completionDateInput').value;
+
+      const stu = state.students.find(s => s.id === studentId);
+      if (!stu) {
+        showToast('Please select a saved student first.', 'error');
+        return;
+      }
+      if (!isoDate) {
+        showToast('Please select a completion date.', 'error');
+        return;
+      }
+
+      const rsaDate = isoToRsaFormat(isoDate);
+
+      state.pendingLessons.push({
+        id: 'les_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        studentId: stu.id,
+        studentName: stu.name,
+        driverNumber: stu.driverNumber,
+        dob: stu.dob,
+        logbookNumber: stu.logbookNumber,
+        lessonCode,
+        completionDate: rsaDate,
+        isoDate,
+        createdAt: Date.now()
+      });
+
+      saveToStorage();
+      renderAll();
+      showToast(`Queued EDT ${lessonCode} for ${stu.name} (${rsaDate})!`, 'success');
+    }
+
+    function removePendingLesson(lessonId) {
+      state.pendingLessons = state.pendingLessons.filter(l => l.id !== lessonId);
+      saveToStorage();
+      renderAll();
+      showToast('Removed lesson from upload queue.', 'info');
+    }
+
+    function handleMarkAllSubmitted() {
+      if (state.pendingLessons.length === 0) {
+        showToast('Your upload queue is already empty.', 'info');
+        return;
+      }
+      showConfirmModal(
+        'Mark All Lessons as Submitted?',
+        `This clears all ${state.pendingLessons.length} pending lessons from your upload queue and records them as completed on each student's 12-lesson tracker.`,
+        () => {
+          state.pendingLessons.forEach(lesson => {
+            const stu = state.students.find(s => s.id === lesson.studentId);
+            if (stu) {
+              if (!Array.isArray(stu.completedCodes)) stu.completedCodes = [];
+              if (!stu.completedCodes.includes(lesson.lessonCode)) {
+                stu.completedCodes.push(lesson.lessonCode);
+              }
+            }
+          });
+          state.pendingLessons = [];
+          saveToStorage();
+          renderAll();
+          showToast('All queued lessons marked as submitted!', 'success');
+        }
+      );
+    }
+
+    /**
+     * =========================================================================
+     * RSA PORTAL AUTO-FILL SCRIPT GENERATOR & BACKUPS
+     * =========================================================================
+     */
+    function buildRsaAutofillScript() {
+      const rows = state.pendingLessons.map(l => ({
+        driverNumber: l.driverNumber,
+        dob: l.dob,
+        logbookNumber: l.logbookNumber,
+        lessonCode: l.lessonCode,
+        completionDate: l.completionDate
+      }));
+
+      return `(async function(){
+  const lessons = ${JSON.stringify(rows)};
+  if (!lessons.length) { alert("No pending lessons in queue."); return; }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  for (let i = 0; i < lessons.length; i++) {
+    const row = lessons[i];
+    const inputs = Array.from(document.querySelectorAll('input[type="text"]'));
+    const selects = Array.from(document.querySelectorAll('select'));
+    const drv = inputs.find(el => /driver/i.test(el.id + el.name)) || inputs[0];
+    const dob = inputs.find(el => /dob|birth/i.test(el.id + el.name)) || inputs[1];
+    const log = inputs.find(el => /logbook/i.test(el.id + el.name)) || inputs[2];
+    const dt  = inputs.find(el => /date|completion/i.test(el.id + el.name)) || inputs[3];
+    const codeSel = selects.find(el => /lesson|code/i.test(el.id + el.name)) || selects[0];
+    if (drv) { drv.value = row.driverNumber; drv.dispatchEvent(new Event('change', {bubbles:true})); }
+    if (dob) { dob.value = row.dob; dob.dispatchEvent(new Event('change', {bubbles:true})); }
+    if (log) { log.value = row.logbookNumber; log.dispatchEvent(new Event('change', {bubbles:true})); }
+    if (codeSel) {
+      const opt = Array.from(codeSel.options).find(o => o.value === row.lessonCode || o.text.trim().startsWith(row.lessonCode));
+      if (opt) { codeSel.value = opt.value; codeSel.dispatchEvent(new Event('change', {bubbles:true})); }
+    }
+    if (dt) { dt.value = row.completionDate; dt.dispatchEvent(new Event('change', {bubbles:true})); }
+    const addBtn = Array.from(document.querySelectorAll('input[type="submit"], button')).find(b => /add this lesson/i.test((b.value || b.textContent || '')));
+    if (addBtn) { addBtn.click(); await sleep(900); }
+  }
+  console.log("RSA Auto-Fill complete: " + lessons.length + " lesson(s) added.");
+})();`;
+    }
+
+    function renderPendingQueue() {
+      const tbody = document.getElementById('pendingLessonsTableBody');
+      const countTitle = document.getElementById('queueCountTitle');
+      const scriptBox = document.getElementById('generatedScriptBox');
+
+      countTitle.textContent = state.pendingLessons.length;
+      scriptBox.value = buildRsaAutofillScript();
+
+      if (state.pendingLessons.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-8 px-4 text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+              No pending lessons queued. Log a completed lesson in Tab 2 to populate this queue.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = state.pendingLessons.map(l => `
+        <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-950/60">
+          <td class="py-3 px-3.5 font-semibold text-slate-900 dark:text-white">${escapeHtml(l.studentName)}</td>
+          <td class="py-3 px-3.5 font-mono text-xs">${escapeHtml(l.driverNumber)}</td>
+          <td class="py-3 px-3.5 font-mono text-xs">${escapeHtml(l.dob)}</td>
+          <td class="py-3 px-3.5 font-mono text-xs">${escapeHtml(l.logbookNumber)}</td>
+          <td class="py-3 px-3.5">
+            <span class="px-2 py-0.5 rounded-md bg-orange-100 dark:bg-orange-950 text-rsa-orange font-bold text-xs">
+              EDT ${escapeHtml(l.lessonCode)}
+            </span>
+          </td>
+          <td class="py-3 px-3.5 font-mono text-xs">${escapeHtml(l.completionDate)}</td>
+          <td class="py-3 px-3.5 text-right">
+            <button type="button" onclick="removePendingLesson('${l.id}')" class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 dark:bg-red-950/60 dark:hover:bg-red-900/60 text-red-700 dark:text-red-300 text-xs font-semibold transition">
+              Remove
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function handleCopyRsaScript() {
+      const script = buildRsaAutofillScript();
+      copyTextFallback(script);
+      showToast('RSA Auto-Fill Script copied! Paste into Console on ccwadi.rsa.ie.', 'success');
+    }
+
+    function handleExportBackup() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        students: state.students,
+        pendingLessons: state.pendingLessons
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ds-edt-backup-${toIsoDate(new Date())}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('JSON backup downloaded.', 'success');
+    }
+
+    function handleImportBackup(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!Array.isArray(parsed.students)) throw new Error('Invalid backup format');
+          state.students = parsed.students;
+          state.pendingLessons = Array.isArray(parsed.pendingLessons) ? parsed.pendingLessons : [];
+          saveToStorage();
+          renderAll();
+          showToast(`Imported ${state.students.length} students & ${state.pendingLessons.length} queued lessons!`, 'success');
+        } catch (err) {
+          showToast('Invalid JSON backup file.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /**
+     * =========================================================================
+     * GLOBAL RENDER & UI UTILITIES
+     * =========================================================================
+     */
+    function renderAll() {
+      const count = state.pendingLessons.length;
+      const headerBadge = document.getElementById('pendingCountHeader');
+      const tabBadge = document.getElementById('pendingTabBadge');
+      if (headerBadge) headerBadge.textContent = count;
+      if (tabBadge) tabBadge.textContent = count;
+
+      renderStudentRoster();
+      renderLessonStudentSelect();
+      renderEdtSyllabusProgress();
+      renderInlineCalendar();
+      renderPendingQueue();
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+      } catch (_) {}
+      document.body.removeChild(ta);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-red-600 text-white border-red-500',
+        info: 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium transition-all duration-200 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(6px)';
+        setTimeout(() => toast.remove(), 220);
+      }, 3400);
+    }
+
+    function showConfirmModal(title, message, onProceed) {
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      document.getElementById('confirmCancelBtn').onclick = cleanup;
+      document.getElementById('confirmProceedBtn').onclick = () => {
+        cleanup();
+        onProceed();
+      };
+    }
+  </script>
+</body>
+</html>
