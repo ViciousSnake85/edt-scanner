@@ -145,7 +145,7 @@
               <h2 class="text-base font-bold text-slate-900 dark:text-white">Scan Learner Permit</h2>
               <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                 Dual-Pass NDLS OCR
-              <p class="text-[10px] text-slate-400 pt-0.5 font-mono">Build v2.2 &bull; Multi-Server Sync</p>
+              </span>
             </div>
             <p class="text-xs text-slate-500 dark:text-slate-400">
               Snap or upload the front of an Irish Learner Permit to extract Name (1 &amp; 2), DOB (3), and Driver No. (4d).
@@ -514,7 +514,7 @@
                   Copy Magic Link
                 </button>
               </div>
-              <p class="text-[10px] text-slate-400 pt-0.5 font-mono">Build v2.1 &bull; Simple-CORS Sync</p>
+              <p class="text-[10px] text-slate-400 pt-0.5 font-mono">Build v2.2 &bull; Multi-Server Sync</p>
             </div>
 
             <!-- Manual JSON Fallback -->
@@ -886,77 +886,6 @@
       } catch (e) {
         updateSyncUiBadge('error');
         if (helperEl) helperEl.textContent = `Sync blocked (${e.message || 'Network/CORS'}). Use Export/Import JSON Backup below.`;
-      }
-    }
-
-    async function pullFromCloudSync(silent = false) {
-      if (!state.syncCode) return;
-      const helperEl = document.getElementById('syncHelperText');
-      try {
-        if (!silent) updateSyncUiBadge('syncing');
-        const topic = await getSyncChannelTopic(state.syncCode);
-        const res = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=all&_t=${Date.now()}`, {
-          method: 'GET'
-        });
-        if (res.status === 429) {
-          updateSyncUiBadge('synced', 'Synced (Paused)');
-          if (helperEl) helperEl.textContent = 'Sync temporarily rate-limited; will retry automatically.';
-          return;
-        }
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const rawLines = (await res.text()).trim().split('\n').filter(Boolean);
-
-        let latestRemote = null;
-        for (const line of rawLines) {
-          try {
-            const evt = JSON.parse(line);
-            if (evt && evt.event === 'message' && evt.message) {
-              const parsed = JSON.parse(evt.message);
-              if (parsed && Array.isArray(parsed.students)) {
-                latestRemote = parsed;
-              }
-            }
-          } catch (_) {}
-        }
-
-        if (!latestRemote) {
-          if (state.students.length > 0 || state.pendingLessons.length > 0) {
-            await pushToCloudSync();
-          } else {
-            updateSyncUiBadge('synced', 'Synced Live');
-          }
-          return;
-        }
-
-        const studentMap = new Map();
-        [...state.students, ...latestRemote.students].forEach(s => {
-          if (s && s.id) studentMap.set(s.id, s);
-        });
-        const mergedStudents = Array.from(studentMap.values());
-
-        const lessonMap = new Map();
-        [...state.pendingLessons, ...(latestRemote.pendingLessons || [])].forEach(l => {
-          if (l && l.id) lessonMap.set(l.id, l);
-        });
-        const mergedLessons = Array.from(lessonMap.values());
-
-        const changed =
-          mergedStudents.length !== state.students.length ||
-          mergedLessons.length !== state.pendingLessons.length;
-
-        state.students = mergedStudents;
-        state.pendingLessons = mergedLessons;
-        saveToStorage(true);
-        renderAll();
-        updateSyncUiBadge('synced', 'Synced Live');
-
-        if (changed && silent) {
-          showToast('Synced new students/lessons from your other device!', 'success');
-        }
-        if (helperEl) helperEl.textContent = `Last synced at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`;
-      } catch (e) {
-        updateSyncUiBadge('error');
-        if (helperEl) helperEl.textContent = `Sync error (${e.message || 'Network/CORS blocked'}). Try disabling ad-blocker for this site.`;
       }
     }
 
