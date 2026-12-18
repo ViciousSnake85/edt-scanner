@@ -785,19 +785,20 @@
 
     async function pullFromCloudSync(silent = false) {
       if (!state.syncCode) return;
+      const helperEl = document.getElementById('syncHelperText');
       try {
         if (!silent) updateSyncUiBadge('syncing');
         const topic = await getSyncChannelTopic(state.syncCode);
-        const res = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=72h`, {
+        const res = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=all&_t=${Date.now()}`, {
           method: 'GET',
-          mode: 'cors',
-          cache: 'no-store'
+          mode: 'cors'
         });
         if (res.status === 429) {
           updateSyncUiBadge('synced', 'Synced (Paused)');
+          if (helperEl) helperEl.textContent = 'Sync temporarily rate-limited; will retry automatically.';
           return;
         }
-        if (!res.ok) throw new Error('Sync read failed');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const rawLines = (await res.text()).trim().split('\n').filter(Boolean);
 
         let latestRemote = null;
@@ -847,8 +848,10 @@
         if (changed && silent) {
           showToast('Synced new students/lessons from your other device!', 'success');
         }
+        if (helperEl) helperEl.textContent = `Last synced at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`;
       } catch (e) {
         updateSyncUiBadge('error');
+        if (helperEl) helperEl.textContent = `Sync error (${e.message || 'Network/CORS blocked'}). Try disabling ad-blocker for this site.`;
       }
     }
 
