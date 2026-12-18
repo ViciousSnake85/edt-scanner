@@ -145,7 +145,7 @@
               <h2 class="text-base font-bold text-slate-900 dark:text-white">Scan Learner Permit</h2>
               <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                 Dual-Pass NDLS OCR
-              </span>
+              <p class="text-[10px] text-slate-400 pt-0.5 font-mono">Build v2.2 &bull; Multi-Server Sync</p>
             </div>
             <p class="text-xs text-slate-500 dark:text-slate-400">
               Snap or upload the front of an Irish Learner Permit to extract Name (1 &amp; 2), DOB (3), and Driver No. (4d).
@@ -758,6 +758,7 @@
 
     async function pushToCloudSync() {
       if (!state.syncCode) return;
+      const helperEl = document.getElementById('syncHelperText');
       try {
         updateSyncUiBadge('syncing');
         const topic = await getSyncChannelTopic(state.syncCode);
@@ -768,21 +769,123 @@
         };
         const serialized = JSON.stringify(payload);
         state.lastSyncedHash = serialized;
-        const res = await fetch(`https://ntfy.sh/${topic}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain' },
-          body: serialized
-        });
-        if (res.status === 429) {
-          updateSyncUiBadge('synced', 'Synced (Paused)');
-          return;
+
+        // Try primary relay (ntfy.sh) as a simple CORS request
+        let pushed = false;
+        try {
+          const res = await fetch(`https://ntfy.sh/${topic}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain' },
+            body: serialized
+          });
+          if (res.ok) {
+            pushed = true;
+          } else if (res.status === 429) {
+            updateSyncUiBadge('synced', 'Synced (Paused)');
+            if (helperEl) helperEl.textContent = 'Primary relay rate-limited (429). Will retry automatically.';
+            return;
+          }
+        } catch (_) {}
+
+        // Fallback relay (kvdb.io) if ntfy.sh is blocked by ISP/ad-blocker
+        if (!pushed) {
+          const fbRes = await fetch(`https://kvdb.io/DrWf6Z8q9v2xL5mN1pR4tY/${topic}`, {
+            method: 'PUT',
+            body: serialized
+          });
+          if (fbRes.ok) {
+            pushed = true;
+          } else {
+            throw new Error(`HTTP ${fbRes.status}`);
+          }
         }
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
         updateSyncUiBadge('synced', 'Synced Live');
+        if (helperEl) helperEl.textContent = `Synced at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`;
       } catch (e) {
         updateSyncUiBadge('error');
-        const helperEl = document.getElementById('syncHelperText');
-        if (helperEl) helperEl.textContent = `Upload error (${e.message || 'Network/CORS blocked'}).`;
+        if (helperEl) helperEl.textContent = `Sync blocked (${e.message || 'Network/CORS'}). Use Export/Import JSON Backup below.`;
+      }
+    }
+
+    async function pullFromCloudSync(silent = false) {
+      if (!state.syncCode) return;
+      const helperEl = document.getElementById('syncHelperText');
+      try {
+        if (!silent) updateSyncUiBadge('syncing');
+        const topic = await getSyncChannelTopic(state.syncCode);
+        let latestRemote = null;
+
+        // Try primary relay (ntfy.sh)
+        try {
+          const res = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=all&_t=${Date.now()}`);
+          if (res.ok) {
+            const rawLines = (await res.text()).trim().split('\n').filter(Boolean);
+            for (const line of rawLines) {
+              try {
+                const evt = JSON.parse(line);
+                if (evt && evt.event === 'message' && evt.message) {
+                  const parsed = JSON.parse(evt.message);
+                  if (parsed && Array.isArray(parsed.students)) {
+                    latestRemote = parsed;
+                  }
+                }
+              } catch (_) {}
+            }
+          }
+        } catch (_) {}
+
+        // Fallback relay (kvdb.io) if primary returned nothing or was blocked
+        if (!latestRemote) {
+          const fbRes = await fetch(`https://kvdb.io/DrWf6Z8q9v2xL5mN1pR4tY/${topic}?_t=${Date.now()}`);
+          if (fbRes.ok) {
+            const parsed = JSON.parse(await fbRes.text());
+            if (parsed && Array.isArray(parsed.students)) {
+              latestRemote = parsed;
+            }
+          } else if (fbRes.status !== 404) {
+            throw new Error(`HTTP ${fbRes.status}`);
+          }
+        }
+
+        if (!latestRemote) {
+          if (state.students.length > 0 || state.pendingLessons.length > 0) {
+            await pushToCloudSync();
+          } else {
+            updateSyncUiBadge('synced', 'Synced Live');
+          }
+          return;
+        }
+
+        const studentMap = new Map();
+        [...state.students, ...latestRemote.students].forEach(s => {
+          if (s && s.id) studentMap.set(s.id, s);
+        });
+        const mergedStudents = Array.from(studentMap.values());
+
+        const lessonMap = new Map();
+        [...state.pendingLessons, ...(latestRemote.pendingLessons || [])].forEach(l => {
+          if (l && l.id) lessonMap.set(l.id, l);
+        });
+        const mergedLessons = Array.from(lessonMap.values());
+
+        const changed =
+          mergedStudents.length !== state.students.length ||
+          mergedLessons.length !== state.pendingLessons.length;
+
+        state.students = mergedStudents;
+        state.pendingLessons = mergedLessons;
+        saveToStorage(true);
+        renderAll();
+        updateSyncUiBadge('synced', 'Synced Live');
+
+        if (changed && silent) {
+          showToast('Synced new students/lessons from your other device!', 'success');
+        }
+        if (helperEl) helperEl.textContent = `Last synced at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`;
+      } catch (e) {
+        updateSyncUiBadge('error');
+        if (helperEl) helperEl.textContent = `Sync blocked (${e.message || 'Network/CORS'}). Use Export/Import JSON Backup below.`;
       }
     }
 
