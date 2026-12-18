@@ -514,6 +514,7 @@
                   Copy Magic Link
                 </button>
               </div>
+              <p class="text-[10px] text-slate-400 pt-0.5 font-mono">Build v2.1 &bull; Simple-CORS Sync</p>
             </div>
 
             <!-- Manual JSON Fallback -->
@@ -769,17 +770,19 @@
         state.lastSyncedHash = serialized;
         const res = await fetch(`https://ntfy.sh/${topic}`, {
           method: 'POST',
-          mode: 'cors',
+          headers: { 'Content-Type': 'text/plain' },
           body: serialized
         });
         if (res.status === 429) {
           updateSyncUiBadge('synced', 'Synced (Paused)');
           return;
         }
-        if (!res.ok) throw new Error('Sync write failed');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         updateSyncUiBadge('synced', 'Synced Live');
       } catch (e) {
         updateSyncUiBadge('error');
+        const helperEl = document.getElementById('syncHelperText');
+        if (helperEl) helperEl.textContent = `Upload error (${e.message || 'Network/CORS blocked'}).`;
       }
     }
 
@@ -790,8 +793,7 @@
         if (!silent) updateSyncUiBadge('syncing');
         const topic = await getSyncChannelTopic(state.syncCode);
         const res = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=all&_t=${Date.now()}`, {
-          method: 'GET',
-          mode: 'cors'
+          method: 'GET'
         });
         if (res.status === 429) {
           updateSyncUiBadge('synced', 'Synced (Paused)');
