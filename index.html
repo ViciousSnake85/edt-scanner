@@ -145,86 +145,75 @@
               <h2 class="text-base font-bold text-slate-900 dark:text-white">Scan Learner Permit</h2>
               <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                 Dual-Pass NDLS OCR
-              <p class="text-[10px] text-slate-400 pt-0.5 font-mono">Build v2.3 &bull; Clean Sync</p>
+              </span>
             </div>
-            <p class="text-xs text-slate-500 dark:text-slate-400">
-              Snap or upload the front of an Irish Learner Permit to extract Name (1 &amp; 2), DOB (3), and Driver No. (4d).
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-4">
+              Take a clear photo or upload an image of an Irish Learner Permit (front). OCR runs 100% locally in your browser—no photos ever leave your device.
             </p>
-          </div>
 
-          <!-- Upload / Camera Dropzone -->
-          <label for="permitFileInput" class="group relative flex flex-col items-center justify-center w-full h-44 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-rsa-orange dark:hover:border-rsa-orange rounded-2xl cursor-pointer bg-slate-50/70 dark:bg-slate-950/60 hover:bg-orange-50/30 dark:hover:bg-orange-950/10 transition p-4 text-center">
-            <div class="w-11 h-11 rounded-full bg-orange-100 dark:bg-orange-950/80 text-rsa-orange flex items-center justify-center mb-2.5 group-hover:scale-105 transition">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <label for="permitFileInput" class="flex flex-col items-center justify-center w-full h-36 border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl cursor-pointer bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900/80 transition p-4 text-center">
+              <svg class="w-8 h-8 text-rsa-orange mb-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
-            </div>
-            <span class="text-sm font-semibold text-slate-800 dark:text-slate-200">Take Photo or Upload Permit</span>
-            <span class="text-xs text-slate-500 dark:text-slate-400 mt-1">JPG, PNG, HEIC &bull; Runs locally on your device</span>
-            <input id="permitFileInput" type="file" accept="image/*" capture="environment" class="hidden" />
-          </label>
+              <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Tap to Take Photo or Upload Permit</span>
+              <span class="text-[11px] text-slate-400 mt-0.5">JPG / PNG &bull; Processed locally</span>
+              <input id="permitFileInput" type="file" accept="image/*" capture="environment" class="hidden" />
+            </label>
 
-          <!-- Image Preview & Orientation Controls -->
-          <div id="previewWrapper" class="hidden space-y-2.5">
-            <div class="flex items-center justify-between gap-2 bg-slate-100 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-xl">
-              <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Orientation: <span id="rotationAngleBadge" class="font-mono text-rsa-orange">0°</span></span>
-              <div class="flex items-center gap-1.5">
-                <button id="rotateLeftBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 hover:bg-slate-50 text-xs font-semibold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 transition">
-                  &#8634; Left
-                </button>
-                <button id="rotateRightBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 hover:bg-slate-50 text-xs font-semibold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 transition">
-                  &#8635; Right
-                </button>
-                <button id="rescanBtn" type="button" class="px-2.5 py-1 rounded-lg bg-rsa-orange hover:bg-rsa-orangeHover text-xs font-semibold text-white transition">
-                  Re-Scan
-                </button>
+            <!-- Preview & Rotate Controls -->
+            <div id="previewWrapper" class="hidden mt-4 space-y-2.5">
+              <div class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-950">
+                <img id="permitPreviewImg" alt="Permit Preview" class="w-full max-h-56 object-contain mx-auto" />
+                <span id="rotationAngleBadge" class="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-mono">0°</span>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex gap-1.5">
+                  <button id="rotateLeftBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">&#8634; Rotate L</button>
+                  <button id="rotateRightBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">&#8635; Rotate R</button>
+                </div>
+                <button id="rescanBtn" type="button" class="px-3 py-1.5 rounded-lg bg-rsa-orange hover:bg-rsa-orangeHover text-white text-xs font-semibold transition">Re-Scan</button>
               </div>
             </div>
-            <div class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-950 flex items-center justify-center max-h-60">
-              <img id="permitPreviewImg" alt="Uploaded permit preview" class="max-h-60 w-auto object-contain" />
-            </div>
-          </div>
 
-          <!-- OCR Progress & Diagnostic Output -->
-          <div id="ocrProgressBox" class="hidden space-y-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3">
-            <div class="flex items-center justify-between text-xs font-medium">
-              <span id="ocrStatusLabel" class="text-slate-700 dark:text-slate-300">Scanning permit...</span>
-              <span id="ocrPercentLabel" class="font-mono text-rsa-orange font-semibold">0%</span>
+            <!-- OCR Progress -->
+            <div id="ocrProgressBox" class="hidden mt-4 space-y-1.5">
+              <div class="flex justify-between text-xs font-medium">
+                <span id="ocrStatusLabel" class="text-slate-600 dark:text-slate-300">Scanning...</span>
+                <span id="ocrPercentLabel" class="font-mono text-rsa-orange">0%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div id="ocrProgressBar" class="h-full bg-rsa-orange transition-all duration-200" style="width: 0%"></div>
+              </div>
             </div>
-            <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
-              <div id="ocrProgressBar" class="h-full bg-rsa-orange transition-all duration-150 rounded-full" style="width: 0%"></div>
-            </div>
-          </div>
 
-          <div id="ocrDiagnosticBox" class="hidden p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs space-y-1.5">
-            <p id="ocrDiagnosticSummary" class="font-semibold text-slate-700 dark:text-slate-200"></p>
-            <details class="text-[11px] text-slate-500 dark:text-slate-400">
-              <summary class="cursor-pointer font-medium hover:text-slate-700 dark:hover:text-slate-300">Show Raw OCR Text</summary>
-              <pre id="ocrRawOutput" class="mt-1.5 p-2 rounded-lg bg-slate-900 text-emerald-400 font-mono text-[10px] whitespace-pre-wrap max-h-32 overflow-y-auto"></pre>
-            </details>
+            <!-- OCR Diagnostics -->
+            <div id="ocrDiagnosticBox" class="hidden mt-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs space-y-2">
+              <div id="ocrDiagnosticSummary" class="font-medium leading-relaxed"></div>
+              <details class="text-[11px] text-slate-500">
+                <summary class="cursor-pointer font-semibold hover:text-slate-700 dark:hover:text-slate-300">View Raw OCR Text</summary>
+                <pre id="ocrRawOutput" class="mt-2 p-2 rounded-lg bg-slate-100 dark:bg-slate-900 overflow-x-auto whitespace-pre-wrap font-mono text-[10px]"></pre>
+              </details>
+            </div>
           </div>
         </div>
 
-        <!-- Right Column: Student Profile Form -->
-        <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
-          <div class="flex items-start justify-between gap-2 mb-5">
+        <!-- Right Column: Student Details Form -->
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-start justify-between gap-2 mb-4">
             <div>
-              <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Student Details &amp; Logbook</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Verify scanned permit details and enter the student's EDT Logbook Number once.
-              </p>
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">Student Details &amp; Logbook</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Verify scanned permit details and enter the student's EDT Logbook Number once.</p>
             </div>
-            <button id="clearStudentFormBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition shrink-0">
+            <button id="clearStudentFormBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition shrink-0">
               Clear Form
             </button>
           </div>
 
           <form id="studentForm" class="space-y-4">
-            <input type="hidden" id="editingStudentId" value="" />
-
+            <input id="editingStudentId" type="hidden" value="" />
             <div>
-              <label for="studentNameInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label for="studentNameInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Student Name <span class="font-normal text-slate-400">(Permit Fields 1 &amp; 2)</span>
               </label>
               <input id="studentNameInput" type="text" required placeholder="e.g. David Hutchinson"
@@ -233,318 +222,207 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label for="driverNumberInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Driver Number <span class="text-rsa-orange">*</span> <span class="font-normal text-slate-400">(9 digits, Field 4d)</span>
+                <label for="driverNumberInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Driver Number <span class="text-red-500">*</span> <span class="font-normal text-slate-400">(9 digits, Field 4d)</span>
                 </label>
-                <input id="driverNumberInput" type="text" inputmode="numeric" maxlength="12" required placeholder="e.g. 292003115"
+                <input id="driverNumberInput" type="text" required maxlength="12" placeholder="e.g. 292003115"
                   class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-rsa-orange" />
               </div>
-
               <div>
-                <label for="applicantDobInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Applicant DOB <span class="text-rsa-orange">*</span> <span class="font-normal text-slate-400">(dd/mm/yyyy, Field 3)</span>
+                <label for="applicantDobInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Applicant DOB <span class="text-red-500">*</span> <span class="font-normal text-slate-400">(dd/mm/yyyy, Field 3)</span>
                 </label>
-                <input id="applicantDobInput" type="text" inputmode="numeric" maxlength="10" required placeholder="dd/mm/yyyy"
+                <input id="applicantDobInput" type="text" required maxlength="10" placeholder="dd/mm/yyyy"
                   class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-rsa-orange" />
               </div>
             </div>
 
             <div>
-              <label for="logbookNumberInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                EDT Logbook Number <span class="text-rsa-orange">*</span> <span class="font-normal text-slate-400">(Printed on front cover of student's EDT booklet)</span>
+              <label for="logbookNumberInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                EDT Logbook Number <span class="text-red-500">*</span> <span class="font-normal text-slate-400">(Printed on front cover of student's EDT booklet)</span>
               </label>
-              <input id="logbookNumberInput" type="text" inputmode="numeric" required placeholder="e.g. 8472910"
+              <input id="logbookNumberInput" type="text" required placeholder="e.g. 123456"
                 class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-rsa-orange" />
             </div>
 
-            <div class="pt-2 flex flex-wrap items-center justify-end gap-3">
-              <button id="saveStudentBtn" type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-rsa-orange hover:bg-rsa-orangeHover text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                </svg>
-                <span>Save Student to Roster</span>
-              </button>
-            </div>
+            <button id="saveStudentBtn" type="submit" class="w-full py-3 rounded-xl bg-rsa-orange hover:bg-rsa-orangeHover text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              <span>Save Student to Roster</span>
+            </button>
           </form>
         </div>
       </div>
 
-      <!-- Saved Students Roster -->
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+      <!-- Saved Student Roster -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h3 class="text-base font-bold text-slate-900 dark:text-white">Saved Students (<span id="studentRosterCount">0</span>)</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Tap a student to log a lesson immediately or edit their details.</p>
+          <div class="flex items-center gap-2">
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">Saved Student Roster</h3>
+            <span id="studentRosterCount" class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">0</span>
           </div>
-          <input id="studentSearchInput" type="search" placeholder="Search name or driver no..."
-            class="w-full sm:w-64 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-rsa-orange" />
+          <input id="studentSearchInput" type="text" placeholder="Search by name, permit, or logbook..."
+            class="w-full sm:w-72 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-rsa-orange" />
         </div>
-
-        <div id="studentRosterGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+        <div id="studentRosterGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
       </div>
     </section>
 
     <!-- ===================================================================== -->
-    <!-- TAB 2: LOG EDT LESSON (WITH BUILT-IN VISUAL CALENDAR)                 -->
+    <!-- TAB 2: LOG EDT LESSON                                                 -->
     <!-- ===================================================================== -->
     <section id="tab-log" class="tab-panel hidden space-y-6">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
-        <!-- Lesson Entry Form -->
-        <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+        <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
           <div>
-            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Log Completed EDT Lesson</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Select a student, choose the EDT Lesson (01–12), and tap the Completion Date on the calendar.
-            </p>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Log Completed EDT Lesson</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Select a student, lesson number, and completion date to queue for RSA upload.</p>
           </div>
-
           <form id="logLessonForm" class="space-y-4">
             <div>
-              <label for="lessonStudentSelect" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                Student <span class="text-rsa-orange">*</span>
-              </label>
-              <select id="lessonStudentSelect" required
-                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rsa-orange">
-                <option value="">-- Select a Saved Student --</option>
-              </select>
+              <label for="lessonStudentSelect" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Student</label>
+              <select id="lessonStudentSelect" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rsa-orange"></select>
             </div>
-
             <div>
-              <label for="lessonCodeSelect" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                Lesson Code (EDT 01 – 12) <span class="text-rsa-orange">*</span>
-              </label>
-              <select id="lessonCodeSelect" required
-                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rsa-orange">
-              </select>
+              <label for="lessonCodeSelect" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">EDT Lesson</label>
+              <select id="lessonCodeSelect" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rsa-orange"></select>
             </div>
-
-            <!-- Completion Date + Built-In Interactive Calendar -->
-            <div class="space-y-2.5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <label for="completionDateInput" class="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Completion Date <span class="text-rsa-orange">*</span>
-                </label>
-                <div class="flex items-center gap-1.5">
-                  <button id="dateTodayBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-orange-100 hover:bg-orange-200 dark:bg-orange-950 dark:hover:bg-orange-900 text-rsa-orange transition">
-                    Today
-                  </button>
-                  <button id="dateYesterdayBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition">
-                    Yesterday
-                  </button>
-                </div>
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <label for="completionDateInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Completion Date</label>
+                <span class="text-[11px] font-mono text-slate-500">RSA Format: <strong id="rsaDatePreview" class="text-rsa-orange">--/--/----</strong></span>
               </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
-                <input id="completionDateInput" type="date" required
-                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-rsa-orange" />
-                <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 flex items-center justify-between">
-                  <span>RSA Portal Format:</span>
-                  <strong id="rsaDatePreview" class="font-mono text-slate-900 dark:text-white">--/--/----</strong>
-                </div>
-              </div>
-
-              <!-- Visual Interactive Month Calendar -->
-              <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2.5">
-                <div class="flex items-center justify-between">
-                  <button id="calPrevMonthBtn" type="button" aria-label="Previous Month" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-                    </svg>
-                  </button>
-                  <span id="calMonthYearLabel" class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">Month Year</span>
-                  <button id="calNextMonthBtn" type="button" aria-label="Next Month" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-                    </svg>
-                  </button>
-                </div>
-                <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-slate-400">
-                  <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
-                </div>
-                <div id="inlineCalendarGrid" class="grid grid-cols-7 gap-1 text-center"></div>
+              <div class="flex gap-2">
+                <input id="completionDateInput" type="date" required class="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rsa-orange" />
+                <button id="dateTodayBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold transition">Today</button>
+                <button id="dateYesterdayBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold transition">Yest.</button>
               </div>
             </div>
-
-            <button type="submit" class="w-full py-3 rounded-xl bg-rsa-orange hover:bg-rsa-orangeHover text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-              </svg>
-              <span>Queue Lesson for RSA Upload</span>
+            <!-- Inline Month Calendar -->
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+              <div class="flex items-center justify-between">
+                <button id="calPrevMonthBtn" type="button" class="px-2.5 py-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-xs font-bold">&larr;</button>
+                <span id="calMonthYearLabel" class="text-xs font-bold text-slate-700 dark:text-slate-200"></span>
+                <button id="calNextMonthBtn" type="button" class="px-2.5 py-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-xs font-bold">&rarr;</button>
+              </div>
+              <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400">
+                <div>Mo</div><div>Tu</div><div>We</div><div>Th</div><div>Fr</div><div>Sa</div><div>Su</div>
+              </div>
+              <div id="inlineCalendarGrid" class="grid grid-cols-7 gap-1"></div>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-rsa-orange hover:bg-rsa-orangeHover text-white font-bold text-sm shadow-sm transition">
+              + Queue Lesson for RSA Upload
             </button>
           </form>
         </div>
 
-        <!-- Right Column: Selected Student's 12-Lesson Progress Grid -->
-        <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
-          <div class="space-y-3">
-            <div>
-              <h3 class="text-base font-bold text-slate-900 dark:text-white">Student EDT Progress (01–12)</h3>
-              <p id="progressStudentSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Select a student to view completed vs. remaining EDT lessons.
-              </p>
-            </div>
-            <div id="edtSyllabusGrid" class="grid grid-cols-2 gap-2"></div>
+        <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">12-Lesson EDT Progress</h2>
+            <p id="progressStudentSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Select a student to view completed vs. remaining EDT lessons.</p>
           </div>
-
-          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
-            Green badges indicate lessons already logged or queued for this student. Tapping a pending lesson selects its code automatically.
-          </div>
+          <div id="edtSyllabusGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
         </div>
       </div>
     </section>
 
     <!-- ===================================================================== -->
-    <!-- TAB 3: RSA PORTAL AUTO-FILL & MULTI-DEVICE SYNC                       -->
+    <!-- TAB 3: RSA PORTAL AUTO-FILL & CLOUD SYNC                              -->
     <!-- ===================================================================== -->
     <section id="tab-export" class="tab-panel hidden space-y-6">
-      
-      <!-- Pending Queue Card -->
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-              Pending RSA Upload Queue (<span id="queueCountTitle">0</span>)
-            </h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">
-              Exact fields required by <code class="font-mono text-rsa-orange">ccwadi.rsa.ie/Secure/DriverUpload.aspx</code>
-            </p>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Pending RSA Upload Queue (<span id="queueCountTitle">0</span>)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Queued lessons ready to be auto-filled on <strong>ccwadi.rsa.ie</strong>.</p>
           </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="copyRsaScriptBtn" type="button" class="px-4 py-2.5 rounded-xl bg-rsa-orange hover:bg-rsa-orangeHover text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-2">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
-              </svg>
-              <span>Copy RSA Auto-Fill Script</span>
+          <div class="flex flex-wrap gap-2">
+            <button id="copyRsaScriptBtn" type="button" class="px-4 py-2 rounded-xl bg-rsa-orange hover:bg-rsa-orangeHover text-white text-xs font-bold shadow-sm transition">
+              Copy RSA Auto-Fill Script
             </button>
-            <button id="markAllSubmittedBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition">
+            <button id="markAllSubmittedBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition">
               Mark All Submitted
             </button>
           </div>
         </div>
-
-        <!-- Responsive Queue Table -->
         <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
-          <table class="w-full text-left border-collapse text-xs sm:text-sm">
-            <thead>
-              <tr class="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold">
-                <th class="py-3 px-3.5">Student</th>
-                <th class="py-3 px-3.5">Driver Number</th>
-                <th class="py-3 px-3.5">Applicant DOB</th>
-                <th class="py-3 px-3.5">Logbook No.</th>
-                <th class="py-3 px-3.5">Lesson</th>
-                <th class="py-3 px-3.5">Completion Date</th>
-                <th class="py-3 px-3.5 text-right">Action</th>
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 dark:bg-slate-950 text-slate-500 uppercase tracking-wider text-[10px]">
+              <tr>
+                <th class="py-2.5 px-3.5">Student</th>
+                <th class="py-2.5 px-3.5">Driver No</th>
+                <th class="py-2.5 px-3.5">DOB</th>
+                <th class="py-2.5 px-3.5">Logbook</th>
+                <th class="py-2.5 px-3.5">Lesson</th>
+                <th class="py-2.5 px-3.5">Date</th>
+                <th class="py-2.5 px-3.5 text-right">Action</th>
               </tr>
             </thead>
             <tbody id="pendingLessonsTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
           </table>
         </div>
+        <textarea id="generatedScriptBox" readonly rows="4" class="w-full p-3 rounded-xl bg-slate-950 text-emerald-400 font-mono text-[11px] border border-slate-800 focus:outline-none"></textarea>
       </div>
 
-      <!-- Bottom Grid: Instructions + Automatic Phone <-> Laptop Sync -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
-        <!-- Step-by-Step RSA Portal Instructions -->
-        <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
-          <div class="space-y-3">
-            <h3 class="text-base font-bold text-slate-900 dark:text-white">How to Auto-Fill the RSA Portal in 10 Seconds</h3>
-            <ol class="space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
-              <li class="flex items-start gap-3">
-                <span class="w-6 h-6 rounded-full bg-orange-100 dark:bg-orange-950 text-rsa-orange font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
-                <div>
-                  <strong>Open RSA Portal &amp; Log In:</strong> Go to <a href="https://ccwadi.rsa.ie/Secure/DriverUpload.aspx" target="_blank" rel="noopener noreferrer" class="text-rsa-orange underline font-medium">ccwadi.rsa.ie</a> on your laptop/desktop browser and sign in to your ADI account.
-                </div>
-              </li>
-              <li class="flex items-start gap-3">
-                <span class="w-6 h-6 rounded-full bg-orange-100 dark:bg-orange-950 text-rsa-orange font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
-                <div>
-                  <strong>Click "Copy RSA Auto-Fill Script" Above:</strong> Copies all pending lessons in your queue into a ready-to-run browser snippet.
-                </div>
-              </li>
-              <li class="flex items-start gap-3">
-                <span class="w-6 h-6 rounded-full bg-orange-100 dark:bg-orange-950 text-rsa-orange font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
-                <div>
-                  <strong>Paste into Browser Console:</strong> On the RSA upload page, press <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono">F12</kbd> (or right-click &rarr; <em>Inspect</em> &rarr; <em>Console</em>), paste (<kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono">Ctrl+V</kbd>), and press <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono">Enter</kbd>. Every row populates automatically so you can review and click <strong>Submit All Lessons</strong>.
-                </div>
-              </li>
-            </ol>
-          </div>
+      <!-- Cloud Sync & Backup Card -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Automatic Phone &harr; Laptop Sync</h3>
+          <span id="syncCardBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">Not Linked</span>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+          Enter the same <strong>Instructor Sync Code</strong> on both your phone and laptop. Every permit scan and EDT lesson logged in the car will sync automatically the moment you open your laptop.
+        </p>
 
-          <div class="pt-2">
-            <label for="generatedScriptBox" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
-              Generated RSA Console Snippet (Preview)
-            </label>
-            <textarea id="generatedScriptBox" readonly rows="5"
-              class="w-full p-3 rounded-xl bg-slate-950 text-emerald-400 font-mono text-[11px] leading-relaxed border border-slate-800 focus:outline-none"></textarea>
+        <!-- Cloud Sync Code Input -->
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <label for="syncRoomCodeInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Your Private Instructor Sync Code
+          </label>
+          <div class="flex gap-2">
+            <input id="syncRoomCodeInput" type="text" placeholder="e.g. DS-ADI-43540"
+              class="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-rsa-orange" />
+            <button id="connectSyncBtn" type="button" class="px-4 py-2 rounded-xl bg-rsa-orange hover:bg-rsa-orangeHover text-white text-xs font-bold shadow-sm transition shrink-0">
+              Link Devices
+            </button>
           </div>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <p id="syncHelperText" class="text-[11px] text-slate-500 dark:text-slate-400">
+              Use a unique secret code (e.g. your ADI number + a secret word).
+            </p>
+            <button id="copyMagicSyncLinkBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 shrink-0 transition">
+              Copy Magic Link
+            </button>
+          </div>
+          <p class="text-[10px] text-slate-400 pt-0.5 font-mono">Build v2.3 &bull; Multi-Server Sync</p>
         </div>
 
-        <!-- Phone <-> Laptop Sync (Live Cloud Sync + Backup) -->
-        <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="text-base font-bold text-slate-900 dark:text-white">Automatic Phone &harr; Laptop Sync</h3>
-              <span id="syncCardBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                Not Linked
-              </span>
-            </div>
-            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Enter the same <strong>Instructor Sync Code</strong> on both your phone and laptop. Every permit scan and EDT lesson logged in the car will sync automatically the moment you open your laptop.
-            </p>
+        <!-- Manual JSON Fallback -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <button id="exportBackupBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4 text-rsa-orange" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Export JSON Backup</span>
+          </button>
 
-            <!-- Cloud Sync Code Input -->
-            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2.5">
-              <label for="syncRoomCodeInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Your Private Instructor Sync Code
-              </label>
-              <div class="flex gap-2">
-                <input id="syncRoomCodeInput" type="text" placeholder="e.g. DS-ADI-43540"
-                  class="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-rsa-orange" />
-                <button id="connectSyncBtn" type="button" class="px-4 py-2 rounded-xl bg-rsa-orange hover:bg-rsa-orangeHover text-white text-xs font-bold shadow-sm transition shrink-0">
-                  Link Devices
-                </button>
-              </div>
-              <div class="flex items-center justify-between gap-2 pt-1">
-                <p id="syncHelperText" class="text-[11px] text-slate-500 dark:text-slate-400">
-                  Use a unique secret code (e.g. your ADI number + a secret word).
-                </p>
-                <button id="copyMagicSyncLinkBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 shrink-0 transition">
-                  Copy Magic Link
-                </button>
-              </div>
-              <p class="text-[10px] text-slate-400 pt-0.5 font-mono">Build v2.3 &bull; Multi-Server Sync</p>
-            </div>
+          <label for="importBackupInput" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold transition flex items-center justify-center gap-2 cursor-pointer">
+            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>Import JSON Backup</span>
+            <input id="importBackupInput" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
 
-            <!-- Manual JSON Fallback -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-              <button id="exportBackupBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold transition flex items-center justify-center gap-2">
-                <svg class="w-4 h-4 text-rsa-orange" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                </svg>
-                <span>Export JSON Backup</span>
-              </button>
-
-              <label for="importBackupInput" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold transition flex items-center justify-center gap-2 cursor-pointer">
-                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                </svg>
-                <span>Import JSON Backup</span>
-                <input id="importBackupInput" type="file" accept=".json,application/json" class="hidden" />
-              </label>
-            </div>
-          </div>
-
-          <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-900 dark:text-amber-200 space-y-1">
-            <p class="font-semibold">Install on Phone Home Screen:</p>
-            <p class="leading-relaxed">
-              Open this hosted link on your phone &rarr; enter your Sync Code &rarr; tap <strong>Share &rarr; Add to Home Screen</strong> (iPhone) or <strong>&#8942; &rarr; Install App</strong> (Android). Permit OCR runs 100% on your phone; only your text roster &amp; pending queue sync across devices.
-            </p>
-          </div>
+        <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-900 dark:text-amber-200 space-y-1">
+          <p class="font-semibold">Install on Phone Home Screen:</p>
+          <p class="leading-relaxed">
+            Open this hosted link on your phone &rarr; enter your Sync Code &rarr; tap <strong>Share &rarr; Add to Home Screen</strong> (iPhone) or <strong>&#8942; &rarr; Install App</strong> (Android). Permit OCR runs 100% on your phone; only your text roster &amp; pending queue sync across devices.
+          </p>
         </div>
       </div>
-
     </section>
 
   </main>
@@ -788,6 +666,9 @@
           } else {
             lastStatus = `HTTP ${res.status}`;
           }
+        } catch (err) {
+          lastStatus = err.message || 'Network error';
+        }
         // Fallback relay (kvdb.io) if ntfy.sh is blocked by ISP/ad-blocker
         if (!pushed) {
           const fbRes = await fetch(`https://kvdb.io/DrWf6Z8q9v2xL5mN1pR4tY/${topic}`, {
