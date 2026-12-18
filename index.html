@@ -1692,31 +1692,42 @@
         completionDate: l.completionDate
       }));
 
-      return `(async function(){
-  const lessons = ${JSON.stringify(rows)};
-  if (!lessons.length) { alert("No pending lessons in queue."); return; }
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
-  for (let i = 0; i < lessons.length; i++) {
-    const row = lessons[i];
-    const inputs = Array.from(document.querySelectorAll('input[type="text"]'));
-    const selects = Array.from(document.querySelectorAll('select'));
-    const drv = inputs.find(el => /driver/i.test(el.id + el.name)) || inputs[0];
-    const dob = inputs.find(el => /dob|birth/i.test(el.id + el.name)) || inputs[1];
-    const log = inputs.find(el => /logbook/i.test(el.id + el.name)) || inputs[2];
-    const dt  = inputs.find(el => /date|completion/i.test(el.id + el.name)) || inputs[3];
-    const codeSel = selects.find(el => /lesson|code/i.test(el.id + el.name)) || selects[0];
-    if (drv) { drv.value = row.driverNumber; drv.dispatchEvent(new Event('change', {bubbles:true})); }
-    if (dob) { dob.value = row.dob; dob.dispatchEvent(new Event('change', {bubbles:true})); }
-    if (log) { log.value = row.logbookNumber; log.dispatchEvent(new Event('change', {bubbles:true})); }
-    if (codeSel) {
-      const opt = Array.from(codeSel.options).find(o => o.value === row.lessonCode || o.text.trim().startsWith(row.lessonCode));
-      if (opt) { codeSel.value = opt.value; codeSel.dispatchEvent(new Event('change', {bubbles:true})); }
-    }
-    if (dt) { dt.value = row.completionDate; dt.dispatchEvent(new Event('change', {bubbles:true})); }
-    const addBtn = Array.from(document.querySelectorAll('input[type="submit"], button')).find(b => /add this lesson/i.test((b.value || b.textContent || '')));
-    if (addBtn) { addBtn.click(); await sleep(900); }
+      return `(function(){
+  const KEY = 'ds_rsa_queue';
+  let queue = ${JSON.stringify(rows)};
+  const saved = sessionStorage.getItem(KEY);
+  if (saved) {
+    try { const parsed = JSON.parse(saved); if (Array.isArray(parsed) && parsed.length) queue = parsed; } catch (_) {}
   }
-  console.log("RSA Auto-Fill complete: " + lessons.length + " lesson(s) added.");
+  if (!queue.length) { alert("All queued lessons have been filled!"); return; }
+
+  const row = queue.shift();
+  sessionStorage.setItem(KEY, JSON.stringify(queue));
+
+  const inputs = Array.from(document.querySelectorAll('input[type="text"]'));
+  const selects = Array.from(document.querySelectorAll('select'));
+  const drv = inputs.find(el => /driver/i.test(el.id + el.name)) || inputs[0];
+  const dob = inputs.find(el => /dob|birth/i.test(el.id + el.name)) || inputs[1];
+  const log = inputs.find(el => /logbook/i.test(el.id + el.name)) || inputs[2];
+  const dt  = inputs.find(el => /date|completion/i.test(el.id + el.name)) || inputs[3];
+  const codeSel = selects.find(el => /lesson|code/i.test(el.id + el.name)) || selects[0];
+
+  if (drv) { drv.value = row.driverNumber; drv.dispatchEvent(new Event('change', {bubbles:true})); }
+  if (dob) { dob.value = row.dob; dob.dispatchEvent(new Event('change', {bubbles:true})); }
+  if (log) { log.value = row.logbookNumber; log.dispatchEvent(new Event('change', {bubbles:true})); }
+  if (codeSel) {
+    const opt = Array.from(codeSel.options).find(o => o.value === row.lessonCode || o.text.trim().startsWith(row.lessonCode));
+    if (opt) { codeSel.value = opt.value; codeSel.dispatchEvent(new Event('change', {bubbles:true})); }
+  }
+  if (dt) { dt.value = row.completionDate; dt.dispatchEvent(new Event('change', {bubbles:true})); }
+
+  console.log("Filled EDT " + row.lessonCode + " for " + row.driverNumber + ". Remaining in queue: " + queue.length);
+  if (queue.length > 0) {
+    console.log("After the page reloads, press UP ARROW + ENTER in Console to fill the next lesson!");
+  } else {
+    sessionStorage.removeItem(KEY);
+    console.log("That was the last lesson in the queue!");
+  }
 })();`;
     }
 
