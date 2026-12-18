@@ -752,7 +752,7 @@
         if (!document.hidden && state.syncCode) {
           pullFromCloudSync(true);
         }
-      }, 12000);
+      }, 60000);
     }
 
     async function pushToCloudSync() {
@@ -772,6 +772,10 @@
           mode: 'cors',
           body: serialized
         });
+        if (res.status === 429) {
+          updateSyncUiBadge('synced', 'Synced (Paused)');
+          return;
+        }
         if (!res.ok) throw new Error('Sync write failed');
         updateSyncUiBadge('synced', 'Synced Live');
       } catch (e) {
@@ -789,6 +793,10 @@
           mode: 'cors',
           cache: 'no-store'
         });
+        if (res.status === 429) {
+          updateSyncUiBadge('synced', 'Synced (Paused)');
+          return;
+        }
         if (!res.ok) throw new Error('Sync read failed');
         const rawLines = (await res.text()).trim().split('\n').filter(Boolean);
 
